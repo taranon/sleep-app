@@ -133,8 +133,12 @@
   <h2>ชุดเสียงสำเร็จรูป</h2>
   <div class="presets" id="presets"></div>
 
-  <h2>เสียงบรรยากาศ · กดเพื่อเปิด/ปิด เลื่อนเพื่อปรับความดัง</h2>
-  <div class="grid" id="grid"></div>
+  <div id="sounds">
+    <h2>🎵 ดนตรีและคลื่นความถี่</h2>
+    <div class="grid" id="grid-music"></div>
+    <h2>🌿 เสียงธรรมชาติ</h2>
+    <div class="grid" id="grid-nature"></div>
+  </div>
 
   <p class="note">
     💡 เปิดหลายเสียงพร้อมกันได้ · ตั้งเวลาปิดแล้วเสียงจะค่อยๆ เบาลงในนาทีสุดท้าย ·
@@ -167,26 +171,32 @@
 "use strict";
 
 /* ---------------- Sound definitions ---------------- */
+// group "nature" = เสียงธรรมชาติ, "music" = ดนตรีและคลื่นความถี่. rev = how much reverb (echo) it gets
 const SOUNDS = [
-  { id: "rain",     name: "ฝนตก",        icon: "🌧️" },
-  { id: "ocean",    name: "คลื่นทะเล",    icon: "🌊" },
-  { id: "wind",     name: "ลมพัด",        icon: "🍃" },
-  { id: "stream",   name: "ลำธาร",        icon: "💧" },
-  { id: "fire",     name: "กองไฟ",        icon: "🔥" },
-  { id: "crickets", name: "จิ้งหรีดยามค่ำ", icon: "🦗" },
-  { id: "fan",      name: "พัดลม",        icon: "🌀" },
-  { id: "white",    name: "White noise",  icon: "⚪" },
-  { id: "pink",     name: "Pink noise",   icon: "🌸" },
-  { id: "brown",    name: "Brown noise",  icon: "🟤" },
+  { id: "rain",     group: "nature", name: "ฝนตก",          icon: "🌧️" },
+  { id: "ocean",    group: "nature", name: "คลื่นทะเล",      icon: "🌊" },
+  { id: "wind",     group: "nature", name: "ลมพัด",          icon: "🍃" },
+  { id: "stream",   group: "nature", name: "ลำธาร",          icon: "💧" },
+  { id: "white",    group: "nature", name: "White noise",    icon: "⚪" },
+  { id: "pink",     group: "nature", name: "Pink noise",     icon: "🌸" },
+  { id: "brown",    group: "nature", name: "Brown noise",    icon: "🟤" },
+  { id: "bowl",     group: "music",  name: "Sound bath",     icon: "🥣", sub: "ขันทิเบต",      rev: 0.6 },
+  { id: "musicbox", group: "music",  name: "กล่องดนตรี",     icon: "🎶", sub: "ทำนองนุ่มๆ",    rev: 0.5 },
+  { id: "chimes",   group: "music",  name: "กระดิ่งลม",      icon: "🎐", sub: "",              rev: 0.6 },
+  { id: "pad",      group: "music",  name: "เพลงสปา",        icon: "☁️", sub: "เสียงคลอเบาๆ", rev: 0.4 },
+  { id: "hz528",    group: "music",  name: "528 Hz",         icon: "💛", sub: "",              rev: 0.25 },
+  { id: "hz432",    group: "music",  name: "432 Hz",         icon: "💚", sub: "",              rev: 0.25 },
+  { id: "hz396",    group: "music",  name: "396 Hz",         icon: "💜", sub: "",              rev: 0.25 },
 ];
 
 const PRESETS = [
-  { id: "p1", icon: "🌧️", name: "ฝนตกคืนเงียบ", desc: "ฝน + ลมเบาๆ",        mix: { rain: 0.7, wind: 0.25 } },
-  { id: "p2", icon: "🌊", name: "ทะเลยามดึก",   desc: "คลื่น + ลม",          mix: { ocean: 0.75, wind: 0.2 } },
-  { id: "p3", icon: "🔥", name: "ข้างกองไฟ",     desc: "กองไฟ + จิ้งหรีด",     mix: { fire: 0.6, crickets: 0.25, wind: 0.15 } },
-  { id: "p4", icon: "🏕️", name: "ป่าริมลำธาร",   desc: "ลำธาร + จิ้งหรีด",     mix: { stream: 0.55, crickets: 0.3 } },
-  { id: "p5", icon: "🌀", name: "ห้องนอนเย็นๆ",   desc: "พัดลม + brown noise",  mix: { fan: 0.6, brown: 0.3 } },
-  { id: "p6", icon: "🧠", name: "กลบเสียงรบกวน", desc: "pink + brown noise",   mix: { pink: 0.4, brown: 0.5 } },
+  { id: "p1", icon: "🌧️", name: "ฝนตกคืนเงียบ",     desc: "ฝน + ลมเบาๆ",            mix: { rain: 0.7, wind: 0.25 } },
+  { id: "p3", icon: "🥣", name: "Sound bath ยามค่ำ", desc: "ขันทิเบต + 528 Hz + สปา", mix: { bowl: 0.7, hz528: 0.35, pad: 0.3 } },
+  { id: "p4", icon: "🎶", name: "กล่องดนตรีกับฝน",   desc: "กล่องดนตรี + ฝน",         mix: { musicbox: 0.6, rain: 0.45 } },
+  { id: "p5", icon: "🌿", name: "สปาริมลำธาร",      desc: "สปา + ลำธาร + กระดิ่งลม", mix: { pad: 0.5, stream: 0.35, chimes: 0.35 } },
+  { id: "p7", icon: "💚", name: "432 Hz ผ่อนคลาย",   desc: "432 Hz + เพลงสปา",        mix: { hz432: 0.45, pad: 0.35 } },
+  { id: "p2", icon: "🌊", name: "ทะเลยามดึก",       desc: "คลื่น + ลม",              mix: { ocean: 0.75, wind: 0.2 } },
+  { id: "p6", icon: "🧠", name: "กลบเสียงรบกวน",     desc: "pink + brown noise",     mix: { pink: 0.4, brown: 0.5 } },
 ];
 
 /* ---------------- State ---------------- */
@@ -201,7 +211,7 @@ const state = {
 try {
   const saved = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
   if (saved.vol) Object.assign(state.vol, saved.vol);
-  if (saved.on) state.on = saved.on;
+  if (saved.on) for (const id in saved.on) if (SOUNDS.some(s => s.id === id)) state.on[id] = true;
   if (saved.timerMin) state.timerMin = saved.timerMin;
 } catch (e) {}
 function save() {
@@ -209,7 +219,16 @@ function save() {
 }
 
 /* ---------------- Audio engine ---------------- */
-let ctx = null, master = null, keepAliveEl = null;
+let ctx = null, master = null, reverb = null, keepAliveEl = null;
+
+function makeImpulse(seconds) {
+  const sr = ctx.sampleRate, len = Math.floor(sr * seconds), b = ctx.createBuffer(2, len, sr);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = b.getChannelData(ch);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2) * 0.5;
+  }
+  return b;
+}
 const nodes = {};      // id -> { gain, stop() }
 const buffers = {};    // cache of generated buffers
 
@@ -223,6 +242,11 @@ function ensureAudio() {
     const comp = ctx.createDynamicsCompressor();   // keep mixes from clipping
     comp.threshold.value = -14; comp.ratio.value = 3;
     master.connect(comp).connect(ctx.destination);
+    // Shared soft reverb (room echo) for bells, bowls and music
+    reverb = ctx.createConvolver();
+    reverb.buffer = makeImpulse(4.5);
+    const wet = ctx.createGain(); wet.gain.value = 0.9;
+    reverb.connect(wet).connect(master);
     // A silent looping <audio> tells iOS this is media playback (helps keep sound going)
     keepAliveEl = document.createElement("audio");
     keepAliveEl.src = silentWavUrl();
@@ -281,33 +305,10 @@ const GEN = {
     let last = 0;
     return () => { last = (last + 0.02 * rnd()) / 1.02; return last * 3.5; };
   },
-  // gentle low rumble + random pops
-  fire: (ch, sr) => {
-    let last = 0, pop = 0, popAmp = 0, lp = 0;
-    return () => {
-      last = (last + 0.02 * rnd()) / 1.02;
-      if (pop <= 0 && Math.random() < 6 / sr) { pop = Math.floor(sr * (0.004 + Math.random() * 0.02)); popAmp = 0.25 + Math.random() * 0.6; }
-      let p = 0;
-      if (pop > 0) { p = rnd() * popAmp; popAmp *= 0.996; pop--; }
-      lp += (p - lp) * 0.35;
-      return last * 1.6 + lp;
-    };
-  },
-  // chirps: short bursts of a high tone in groups
-  crickets: (ch, sr) => {
-    const f = 4300 + ch * 140, period = sr * (0.9 + ch * 0.13);
-    return (i) => {
-      const t = i % period, burst = sr * 0.035, gap = sr * 0.07;
-      const k = Math.floor(t / (burst + gap)), inb = t % (burst + gap);
-      if (k >= 3 || inb > burst) return 0;
-      const env = Math.sin(Math.PI * inb / burst);
-      return Math.sin(2 * Math.PI * f * i / sr) * env * 0.35;
-    };
-  },
 };
 
 function buffer(kind) {
-  const secs = { white: 6, pink: 8, brown: 10, fire: 14, crickets: 9 }[kind];
+  const secs = { white: 6, pink: 8, brown: 10 }[kind];
   return makeLoop(kind, secs, GEN[kind]);
 }
 
@@ -325,6 +326,54 @@ function lfo(rate, depth, target, base) {
   if (base !== undefined) target.value = base;
   o.start(); return o;
 }
+
+/* ---- Bell-type instruments (bowl, music box, chimes) ---- */
+const midi = n => 440 * Math.pow(2, (n - 69) / 12);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+// [frequency ratio, loudness, how long it rings (x decay)]
+const BOWL_PARTIALS  = [[1, 1, 1], [2.76, 0.5, 0.7], [5.4, 0.22, 0.45], [8.93, 0.08, 0.3]];
+const BOX_PARTIALS   = [[1, 1, 1], [2, 0.18, 0.5], [3, 0.06, 0.3], [5.2, 0.04, 0.15]];
+const CHIME_PARTIALS = [[1, 1, 1], [2.76, 0.35, 0.6], [5.4, 0.12, 0.35]];
+
+function bell(bus, t, f, amp, partials, decay, pan = 0) {
+  let dest = bus;
+  if (pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; p.connect(bus); dest = p; }
+  partials.forEach(([ratio, a, dm]) => {
+    const beat = partials === BOWL_PARTIALS ? [-0.7, 0.7] : [0];   // bowls "wobble" slightly
+    beat.forEach(det => {
+      const o = ctx.createOscillator(), g = ctx.createGain(), dur = decay * dm;
+      o.frequency.value = f * ratio + det * ratio;
+      const attack = partials === BOWL_PARTIALS ? 0.06 : 0.005;
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(amp * a / beat.length, t + attack);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(dest);
+      o.start(t); o.stop(t + dur + 0.05);
+    });
+  });
+}
+
+/* Calls step(t) to place events ahead of time; step returns the next event time. */
+function scheduler(step) {
+  let next = ctx.currentTime + 0.15;
+  const run = () => { while (next < ctx.currentTime + 3) next = step(next); };
+  run();
+  const id = setInterval(run, 500);
+  return { stop() { clearInterval(id); } };
+}
+
+// Original lullaby, pentatonic. [midi note or null (rest), beats, optional bass note]
+const BEAT = 0.75;
+const MELODY = [
+  [76, 1, 60], [79, 1], [81, 1], [79, 1],
+  [76, 1, 55], [74, 1], [72, 2],
+  [74, 1, 57], [76, 1], [79, 1], [76, 1],
+  [74, 3, 55], [null, 1],
+  [76, 1, 60], [79, 1], [81, 1], [84, 1],
+  [81, 1, 53], [79, 1], [76, 2],
+  [74, 1, 55], [76, 1], [74, 1], [72, 1],
+  [72, 3, 48], [null, 1],
+];
 
 /* Builds the node chain for a sound. Returns { out, parts } */
 function build(id) {
@@ -359,22 +408,74 @@ function build(id) {
       parts.push(lfo(0.7, 0.15, g.gain, 1.2));
       out = chain(s, bp, lp, g); break;
     }
-    case "fire": {
-      const s = src("fire"), lp = filt("lowpass", 3500), g = ctx.createGain();
-      g.gain.value = 1.2; parts.push(s);
-      out = chain(s, lp, g); break;
+    case "bowl": {            // singing bowl struck every 9–18 s, low notes, long ring
+      out = ctx.createGain(); out.gain.value = 0.9;
+      const notes = [196.0, 220.0, 261.63, 293.66, 329.63];
+      parts.push(scheduler(t => {
+        bell(out, t, pick(notes), 0.35, BOWL_PARTIALS, 16);
+        return t + 9 + Math.random() * 9;
+      }));
+      break;
     }
-    case "crickets": {
-      const s = src("crickets"), hp = filt("highpass", 2500), g = ctx.createGain();
-      g.gain.value = 0.5; parts.push(s);
-      out = chain(s, hp, g); break;
+    case "musicbox": {        // slow original lullaby on a soft music-box tone
+      out = ctx.createGain(); out.gain.value = 0.9;
+      let i = 0;
+      parts.push(scheduler(t => {
+        const [note, beats, bass] = MELODY[i % MELODY.length];
+        if (note !== null) bell(out, t, midi(note), 0.22, BOX_PARTIALS, 2.6, (Math.random() - 0.5) * 0.4);
+        if (bass) bell(out, t, midi(bass), 0.12, BOX_PARTIALS, 3.5);
+        i++;
+        const gapAfterLoop = i % MELODY.length === 0 ? 2.5 : 0;   // short pause before repeating
+        return t + beats * BEAT + gapAfterLoop;
+      }));
+      break;
     }
-    case "fan": {
-      const s = src("brown"), lp = filt("lowpass", 450), g = ctx.createGain();
-      g.gain.value = 1.3; parts.push(s);
-      const hum = ctx.createOscillator(), hg = ctx.createGain();
-      hum.frequency.value = 100; hg.gain.value = 0.012; hum.connect(hg).connect(g); hum.start(); parts.push(hum);
-      out = chain(s, lp, g); break;
+    case "chimes": {          // wind chimes: little clusters of high bells
+      out = ctx.createGain(); out.gain.value = 0.8;
+      const notes = [72, 74, 76, 79, 81, 84, 86, 88].map(midi);
+      parts.push(scheduler(t => {
+        const n = 1 + Math.floor(Math.random() * 4);
+        for (let k = 0; k < n; k++)
+          bell(out, t + k * (0.12 + Math.random() * 0.35), pick(notes), 0.1 + Math.random() * 0.08, CHIME_PARTIALS, 4.5, (Math.random() - 0.5) * 1.6);
+        return t + 1.5 + Math.random() * 6;
+      }));
+      break;
+    }
+    case "pad": {             // soft spa drone: two warm chords that slowly swap
+      const lp = filt("lowpass", 700, 0.4), g = ctx.createGain();
+      g.gain.value = 1;
+      parts.push(lfo(0.05, 280, lp.frequency, 700));
+      const CHORDS = [[48, 55, 64, 71, 74], [45, 52, 60, 67, 71]].map(c => c.map(midi));
+      const oscs = [];
+      CHORDS[0].forEach((f, n) => {
+        for (const cents of [-6, 6]) {
+          const o = ctx.createOscillator(), og = ctx.createGain();
+          o.type = "sawtooth"; o.frequency.value = f; o.detune.value = cents;
+          og.gain.value = 0.035 / (1 + n * 0.25);
+          o.connect(og).connect(lp); o.start(); parts.push(o); oscs.push({ o, n });
+        }
+      });
+      let which = 0;
+      parts.push(scheduler(t => {
+        if (t > ctx.currentTime + 0.5) {
+          which = 1 - which;
+          oscs.forEach(({ o, n }) => o.frequency.setTargetAtTime(CHORDS[which][n], t, 2.5));  // slow glide
+        }
+        return t + 22;
+      }));
+      out = chain(lp, g); break;
+    }
+    case "hz528": case "hz432": case "hz396": {
+      // pure tone + a slightly shifted copy (gentle slow pulse) + soft octave below, breathing in volume
+      const f = +id.slice(2);
+      out = ctx.createGain(); out.gain.value = 0.6;
+      parts.push(lfo(0.1, 0.3, out.gain, 0.6));
+      [[f, 0.2], [f + 1.2, 0.16], [f / 2, 0.12]].forEach(([fr, a]) => {
+        const o = ctx.createOscillator(), og = ctx.createGain();
+        o.frequency.value = fr; og.gain.value = a;
+        o.connect(og).connect(out); o.start(); parts.push(o);
+      });
+      break;
     }
     case "white": { const s = src("white"), g = ctx.createGain(); g.gain.value = 0.45; parts.push(s); out = chain(s, g); break; }
     case "pink":  { const s = src("pink"),  g = ctx.createGain(); g.gain.value = 0.9;  parts.push(s); out = chain(s, g); break; }
@@ -392,6 +493,8 @@ function startSound(id) {
   gain.gain.value = 0;
   gain.gain.setTargetAtTime(curve(state.vol[id]), ctx.currentTime, 0.6);  // fade in
   out.connect(gain).connect(master);
+  const def = SOUNDS.find(s => s.id === id);
+  if (def.rev) { const send = ctx.createGain(); send.gain.value = def.rev; gain.connect(send).connect(reverb); }
   nodes[id] = {
     gain,
     stop() {
@@ -526,13 +629,15 @@ function buildUI() {
     if (currentPreset === p.id && state.playing) { pause(); currentPreset = null; render(); } else applyPreset(p);
   });
 
-  $("grid").innerHTML = SOUNDS.map(s => `
+  for (const group of ["music", "nature"]) {
+    $("grid-" + group).innerHTML = SOUNDS.filter(s => s.group === group).map(s => `
     <div class="snd" id="snd-${s.id}">
       <button data-t="${s.id}"><span class="ic">${s.icon}</span><span><div class="nm">${s.name}</div><div class="st"></div></span></button>
       <input type="range" min="0" max="1" step="0.01" data-v="${s.id}" aria-label="ความดัง ${s.name}">
     </div>`).join("");
-  $("grid").addEventListener("click", e => { const b = e.target.closest("button[data-t]"); if (b) toggleSound(b.dataset.t); });
-  $("grid").addEventListener("input", e => {
+  }
+  $("sounds").addEventListener("click", e => { const b = e.target.closest("button[data-t]"); if (b) toggleSound(b.dataset.t); });
+  $("sounds").addEventListener("input", e => {
     const id = e.target.dataset.v; if (!id) return;
     setVol(id, +e.target.value);
     if (!state.on[id]) toggleSound(id);       // moving a slider turns the sound on
@@ -561,7 +666,7 @@ function render() {
   SOUNDS.forEach(s => {
     const el = $("snd-" + s.id), on = !!state.on[s.id];
     el.classList.toggle("on", on);
-    el.querySelector(".st").textContent = on ? (state.playing ? "กำลังเล่น" : "เลือกไว้") : "แตะเพื่อเปิด";
+    el.querySelector(".st").textContent = on ? (state.playing ? "กำลังเล่น" : "เลือกไว้") : (s.sub || "แตะเพื่อเปิด");
     const r = el.querySelector("input");
     if (document.activeElement !== r) r.value = state.vol[s.id];
   });
