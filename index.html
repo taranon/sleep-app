@@ -176,7 +176,7 @@ const SOUNDS = [
   { id: "rain",     group: "nature", name: "ฝนตก",          icon: "🌧️" },
   { id: "ocean",    group: "nature", name: "คลื่นทะเล",      icon: "🌊" },
   { id: "wind",     group: "nature", name: "ลมพัด",          icon: "🍃" },
-  { id: "stream",   group: "nature", name: "ลำธาร",          icon: "💧" },
+  { id: "stream",   group: "nature", name: "น้ำไหล",         icon: "💧" },
   { id: "white",    group: "nature", name: "White noise",    icon: "⚪" },
   { id: "pink",     group: "nature", name: "Pink noise",     icon: "🌸" },
   { id: "brown",    group: "nature", name: "Brown noise",    icon: "🟤" },
@@ -193,7 +193,7 @@ const PRESETS = [
   { id: "p1", icon: "🌧️", name: "ฝนตกคืนเงียบ",     desc: "ฝน + ลมเบาๆ",            mix: { rain: 0.7, wind: 0.25 } },
   { id: "p3", icon: "🥣", name: "Sound bath ยามค่ำ", desc: "ขันทิเบต + 528 Hz + สปา", mix: { bowl: 0.7, hz528: 0.35, pad: 0.3 } },
   { id: "p4", icon: "🎶", name: "กล่องดนตรีกับฝน",   desc: "กล่องดนตรี + ฝน",         mix: { musicbox: 0.6, rain: 0.45 } },
-  { id: "p5", icon: "🌿", name: "สปาริมลำธาร",      desc: "สปา + ลำธาร + กระดิ่งลม", mix: { pad: 0.5, stream: 0.35, chimes: 0.35 } },
+  { id: "p5", icon: "🌿", name: "สปาริมน้ำ",      desc: "สปา + น้ำไหล + กระดิ่งลม", mix: { pad: 0.5, stream: 0.35, chimes: 0.35 } },
   { id: "p7", icon: "💚", name: "432 Hz ผ่อนคลาย",   desc: "432 Hz + เพลงสปา",        mix: { hz432: 0.45, pad: 0.35 } },
   { id: "p2", icon: "🌊", name: "ทะเลยามดึก",       desc: "คลื่น + ลม",              mix: { ocean: 0.75, wind: 0.2 } },
   { id: "p6", icon: "🧠", name: "กลบเสียงรบกวน",     desc: "pink + brown noise",     mix: { pink: 0.4, brown: 0.5 } },
@@ -401,19 +401,24 @@ function build(id) {
       parts.push(lfo(0.11, 0.35, g.gain, 1.4));
       out = chain(s, bp, g); break;
     }
-    case "stream": {
-      const s = src("white"), bp = filt("bandpass", 2200, 0.6), lp = filt("lowpass", 6000), g = ctx.createGain();
-      parts.push(s);
-      parts.push(lfo(3.1, 700, bp.frequency, 2200));
-      parts.push(lfo(0.7, 0.15, g.gain, 1.2));
-      out = chain(s, bp, lp, g); break;
+    case "stream": {          // soft flowing water: warm rush + a gently moving "flow" layer
+      out = ctx.createGain(); out.gain.value = 1;
+      const s1 = src("pink"), lp1 = filt("lowpass", 1300, 0.5), g1 = ctx.createGain();
+      g1.gain.value = 1.1;
+      parts.push(s1, lfo(0.17, 0.12, g1.gain, 1.1));
+      chain(s1, lp1, g1, out);
+      const s2 = src("pink"), bp = filt("bandpass", 850, 1.1), lp2 = filt("lowpass", 2200), g2 = ctx.createGain();
+      g2.gain.value = 0.9;
+      parts.push(s2, lfo(0.23, 220, bp.frequency, 850), lfo(0.31, 0.25, g2.gain, 0.9));
+      chain(s2, bp, lp2, g2, out);
+      break;
     }
-    case "bowl": {            // singing bowl struck every 9–18 s, low notes, long ring
-      out = ctx.createGain(); out.gain.value = 0.9;
+    case "bowl": {            // singing bowl struck every 5–8 s, low notes, long ring
+      out = ctx.createGain(); out.gain.value = 0.8;
       const notes = [196.0, 220.0, 261.63, 293.66, 329.63];
       parts.push(scheduler(t => {
         bell(out, t, pick(notes), 0.35, BOWL_PARTIALS, 16);
-        return t + 9 + Math.random() * 9;
+        return t + 5 + Math.random() * 3;
       }));
       break;
     }
