@@ -144,7 +144,7 @@
     💡 เปิดหลายเสียงพร้อมกันได้ · ตั้งเวลาปิดแล้วเสียงจะค่อยๆ เบาลงในนาทีสุดท้าย ·
     กด “จอมืด” เพื่อพักหน้าจอโดยไม่ต้องปิดแอป
   </p>
-  <p class="note" style="opacity:.6">เวอร์ชัน 8</p>
+  <p class="note" style="opacity:.6">เวอร์ชัน 9</p>
 </main>
 
 <div class="bar"><div class="bar-in">
@@ -357,9 +357,9 @@ function bell(bus, t, f, amp, partials, decay, pan = 0) {
 /* One small water drop/bubble: a short soft tone whose pitch slides up, like water pouring */
 function trickleDrop(bus, t) {
   const o = ctx.createOscillator(), g = ctx.createGain();
-  const f = 450 + Math.pow(Math.random(), 1.6) * 1300;    // mostly low, warm bubbles
+  const f = 650 + Math.pow(Math.random(), 1.4) * 1700;    // clear, bright-ish bubbles
   const dur = 0.02 + Math.random() * 0.05;
-  const amp = 0.06 + Math.random() * 0.1;
+  const amp = 0.07 + Math.random() * 0.11;
   o.frequency.setValueAtTime(f, t);
   o.frequency.exponentialRampToValueAtTime(f * (1.35 + Math.random() * 0.5), t + dur);
   g.gain.setValueAtTime(0, t);
@@ -421,13 +421,13 @@ function build(id) {
     }
     case "stream": {          // shallow brook: many tiny soft bubbles close together, no hiss
       out = ctx.createGain(); out.gain.value = 3;
-      const soft = filt("lowpass", 2800, 0.5);
+      const soft = filt("lowpass", 4500, 0.5);
       soft.connect(out);
       let phase = Math.random() * 10;
       parts.push(scheduler(t => {
         trickleDrop(soft, t);
         phase += 0.012;
-        const rate = 24 + 8 * Math.sin(phase) + 5 * Math.sin(phase * 2.3);  // bubbles per second, drifting slowly
+        const rate = 14 + 5 * Math.sin(phase) + 3 * Math.sin(phase * 2.3);  // bubbles per second, drifting slowly
         return t + (-Math.log(1 - Math.random()) / rate);
       }));
       break;
