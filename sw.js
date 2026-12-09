@@ -1,5 +1,5 @@
 // Offline cache: serve saved files first, refresh them in the background.
-const CACHE = "sleep-app-v4";
+const CACHE = "sleep-app-v5";
 const FILES = ["./", "index.html", "manifest.json", "icon-180.png", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener("activate", e => {
@@ -10,7 +10,7 @@ self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
   // The page itself: try the internet first so updates show right away, fall back to the saved copy offline
   if (e.request.mode === "navigate") {
-    e.respondWith(fetch(e.request).then(res => { caches.open(CACHE).then(c => c.put(e.request, res.clone())); return res; })
+    e.respondWith(fetch(e.request, { cache: "no-store" }).then(res => { caches.open(CACHE).then(c => c.put(e.request, res.clone())); return res; })
       .catch(() => caches.match(e.request).then(hit => hit || caches.match("index.html"))));
     return;
   }

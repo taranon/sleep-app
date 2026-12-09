@@ -144,6 +144,7 @@
     💡 เปิดหลายเสียงพร้อมกันได้ · ตั้งเวลาปิดแล้วเสียงจะค่อยๆ เบาลงในนาทีสุดท้าย ·
     กด “จอมืด” เพื่อพักหน้าจอโดยไม่ต้องปิดแอป
   </p>
+  <p class="note" style="opacity:.6">เวอร์ชัน 5</p>
 </main>
 
 <div class="bar"><div class="bar-in">
@@ -176,7 +177,7 @@ const SOUNDS = [
   { id: "rain",     group: "nature", name: "ฝนตก",          icon: "🌧️" },
   { id: "ocean",    group: "nature", name: "คลื่นทะเล",      icon: "🌊" },
   { id: "wind",     group: "nature", name: "ลมพัด",          icon: "🍃" },
-  { id: "stream",   group: "nature", name: "น้ำริน",         icon: "💧", rev: 0.2 },
+  { id: "stream",   group: "nature", name: "น้ำริน",         icon: "💧" },
   { id: "white",    group: "nature", name: "White noise",    icon: "⚪" },
   { id: "pink",     group: "nature", name: "Pink noise",     icon: "🌸" },
   { id: "brown",    group: "nature", name: "Brown noise",    icon: "🟤" },
@@ -422,10 +423,6 @@ function build(id) {
       out = ctx.createGain(); out.gain.value = 1;
       const soft = filt("lowpass", 2400, 0.5);
       soft.connect(out);
-      // very quiet deep body so the drops don't sound isolated
-      const s = src("brown"), lp = filt("lowpass", 380, 0.5), g = ctx.createGain();
-      g.gain.value = 0.18; parts.push(s);
-      chain(s, lp, g, out);
       let phase = Math.random() * 10;
       parts.push(scheduler(t => {
         trickleDrop(soft, t);
