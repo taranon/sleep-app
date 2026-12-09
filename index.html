@@ -144,7 +144,7 @@
     💡 เปิดหลายเสียงพร้อมกันได้ · ตั้งเวลาปิดแล้วเสียงจะค่อยๆ เบาลงในนาทีสุดท้าย ·
     กด “จอมืด” เพื่อพักหน้าจอโดยไม่ต้องปิดแอป
   </p>
-  <p class="note" style="opacity:.6">เวอร์ชัน 10</p>
+  <p class="note" style="opacity:.6">เวอร์ชัน 11</p>
 </main>
 
 <div class="bar"><div class="bar-in">
@@ -177,7 +177,6 @@ const SOUNDS = [
   { id: "rain",     group: "nature", name: "ฝนตก",          icon: "🌧️" },
   { id: "ocean",    group: "nature", name: "คลื่นทะเล",      icon: "🌊" },
   { id: "wind",     group: "nature", name: "ลมพัด",          icon: "🍃" },
-  { id: "stream",   group: "nature", name: "น้ำริน",         icon: "💧" },
   { id: "white",    group: "nature", name: "White noise",    icon: "⚪" },
   { id: "pink",     group: "nature", name: "Pink noise",     icon: "🌸" },
   { id: "brown",    group: "nature", name: "Brown noise",    icon: "🟤" },
@@ -194,7 +193,7 @@ const PRESETS = [
   { id: "p1", icon: "🌧️", name: "ฝนตกคืนเงียบ",     desc: "ฝน + ลมเบาๆ",            mix: { rain: 0.7, wind: 0.25 } },
   { id: "p3", icon: "🥣", name: "Sound bath ยามค่ำ", desc: "ขันทิเบต + 528 Hz + สปา", mix: { bowl: 0.7, hz528: 0.35, pad: 0.3 } },
   { id: "p4", icon: "🎶", name: "กล่องดนตรีกับฝน",   desc: "กล่องดนตรี + ฝน",         mix: { musicbox: 0.6, rain: 0.45 } },
-  { id: "p5", icon: "🌿", name: "สปาริมน้ำ",      desc: "สปา + น้ำริน + กระดิ่งลม", mix: { pad: 0.5, stream: 0.35, chimes: 0.35 } },
+  { id: "p5", icon: "🎐", name: "สปากับกระดิ่งลม", desc: "เพลงสปา + กระดิ่งลม + ลม", mix: { pad: 0.5, chimes: 0.35, wind: 0.15 } },
   { id: "p7", icon: "💚", name: "432 Hz ผ่อนคลาย",   desc: "432 Hz + เพลงสปา",        mix: { hz432: 0.45, pad: 0.35 } },
   { id: "p2", icon: "🌊", name: "ทะเลยามดึก",       desc: "คลื่น + ลม",              mix: { ocean: 0.75, wind: 0.2 } },
   { id: "p6", icon: "🧠", name: "กลบเสียงรบกวน",     desc: "pink + brown noise",     mix: { pink: 0.4, brown: 0.5 } },
@@ -354,23 +353,6 @@ function bell(bus, t, f, amp, partials, decay, pan = 0) {
   });
 }
 
-/* One small water drop/bubble: a short soft tone whose pitch slides up, like water pouring */
-function trickleDrop(bus, t) {
-  const o = ctx.createOscillator(), g = ctx.createGain();
-  const f = 650 + Math.pow(Math.random(), 1.4) * 1700;    // clear, bright-ish bubbles
-  const dur = 0.04 + Math.random() * 0.08;
-  const amp = 0.07 + Math.random() * 0.11;
-  o.frequency.setValueAtTime(f, t);
-  o.frequency.exponentialRampToValueAtTime(f * (1.35 + Math.random() * 0.5), t + dur);
-  g.gain.setValueAtTime(0, t);
-  g.gain.linearRampToValueAtTime(amp, t + 0.004);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  let dest = bus;
-  if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = (Math.random() - 0.5) * 0.7; p.connect(bus); dest = p; }
-  o.connect(g).connect(dest);
-  o.start(t); o.stop(t + dur + 0.02);
-}
-
 /* Calls step(t) to place events ahead of time; step returns the next event time. */
 function scheduler(step) {
   let next = ctx.currentTime + 0.15;
@@ -418,19 +400,6 @@ function build(id) {
       parts.push(lfo(0.06, 300, bp.frequency, 500));
       parts.push(lfo(0.11, 0.35, g.gain, 1.4));
       out = chain(s, bp, g); break;
-    }
-    case "stream": {          // shallow brook: many tiny soft bubbles close together, no hiss
-      out = ctx.createGain(); out.gain.value = 3;
-      const soft = filt("lowpass", 4500, 0.5);
-      soft.connect(out);
-      let phase = Math.random() * 10;
-      parts.push(scheduler(t => {
-        trickleDrop(soft, t);
-        phase += 0.04;
-        const rate = 4 + 1.5 * Math.sin(phase) + Math.sin(phase * 2.3);  // bubbles per second, drifting slowly
-        return t + (-Math.log(1 - Math.random()) / rate);
-      }));
-      break;
     }
     case "bowl": {            // singing bowl struck every 5–8 s, low notes, long ring
       out = ctx.createGain(); out.gain.value = 0.8;
