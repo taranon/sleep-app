@@ -144,7 +144,7 @@
     💡 เปิดหลายเสียงพร้อมกันได้ · ตั้งเวลาปิดแล้วเสียงจะค่อยๆ เบาลงในนาทีสุดท้าย ·
     กด “จอมืด” เพื่อพักหน้าจอโดยไม่ต้องปิดแอป
   </p>
-  <p class="note" style="opacity:.6">เวอร์ชัน 6</p>
+  <p class="note" style="opacity:.6">เวอร์ชัน 7</p>
 </main>
 
 <div class="bar"><div class="bar-in">
@@ -420,7 +420,7 @@ function build(id) {
       out = chain(s, bp, g); break;
     }
     case "stream": {          // shallow brook: many tiny soft bubbles close together, no hiss
-      out = ctx.createGain(); out.gain.value = 1.3;
+      out = ctx.createGain(); out.gain.value = 3;
       const soft = filt("lowpass", 2800, 0.5);
       soft.connect(out);
       let phase = Math.random() * 10;
@@ -720,7 +720,12 @@ tick();
 setInterval(tick, 1000);
 
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
-  navigator.serviceWorker.register("sw.js").catch(() => {});
+  navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(r => r.update()).catch(() => {});
+  // When a new version takes over, reload once so it shows — but never while sound is playing
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!reloaded && !state.playing) { reloaded = true; location.reload(); }
+  });
 }
 </script>
 </body>
