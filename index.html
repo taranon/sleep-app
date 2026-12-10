@@ -118,6 +118,28 @@
   #dimHint { position: absolute; bottom: calc(env(safe-area-inset-bottom) + 24px); font-size: 12px; color: #262a44; }
 
   .note { color: var(--muted); font-size: 12px; line-height: 1.6; margin: 22px 4px 0; }
+
+  /* Book player */
+  .book { border-radius: 18px; background: var(--card); border: 1px solid var(--line); padding: 14px; }
+  .book.on { background: var(--card-on); border-color: var(--accent); }
+  .bk-title { font-size: 16px; font-weight: 600; line-height: 1.4; }
+  .bk-sub { font-size: 12px; color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .bk-ctrl { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; }
+  .bk-ctrl button { font: inherit; color: var(--text); background: none; border: 0; font-size: 15px; padding: 8px 6px; cursor: pointer; }
+  .bk-ctrl .bk-play { font-size: 18px; font-weight: 600; background: var(--accent); color: #12163a; border-radius: 50%; width: 54px; height: 54px; }
+  .bk-row { display: flex; align-items: center; gap: 10px; margin-top: 4px; font-size: 13px; color: var(--muted); }
+  .bk-row input { flex: 1; }
+  .bk-row .btn { padding: 6px 10px; font-size: 13px; }
+  .book details { margin-top: 10px; font-size: 14px; }
+  .book summary { color: var(--muted); cursor: pointer; padding: 4px 0; }
+  .bk-list { list-style: none; margin: 6px 0 0; padding: 0; max-height: 300px; overflow-y: auto; }
+  .bk-list li { padding: 9px 6px; border-bottom: 1px solid var(--line); cursor: pointer; display: flex; gap: 8px; }
+  .bk-list li.cur { color: var(--accent); font-weight: 600; }
+  .bk-list li span:first-child { color: var(--muted); min-width: 22px; }
+  .bk-tools { display: flex; gap: 8px; margin-top: 10px; }
+  .bk-tools .btn { flex: 1; font-size: 13px; padding: 9px; }
+  .bk-empty { color: var(--muted); font-size: 14px; line-height: 1.6; }
+  .bk-empty .btn { margin-top: 10px; width: 100%; }
 </style>
 </head>
 <body>
@@ -129,6 +151,41 @@
     </div>
     <div id="clock"></div>
   </header>
+
+  <h2>📖 ฟังหนังสือ</h2>
+  <div class="book" id="book">
+    <div class="bk-empty" id="bkEmpty">
+      ยังไม่มีไฟล์เสียง — เลือกไฟล์บทหนังสือ (.m4a / .mp3) จากแอปไฟล์ เลือกได้หลายไฟล์พร้อมกัน
+      ไฟล์จะเก็บไว้ในเครื่องนี้เท่านั้น
+      <button class="btn" data-bk="add">＋ เพิ่มไฟล์เสียง</button>
+    </div>
+    <div id="bkMain" hidden>
+      <div class="bk-title" id="bkTitle"></div>
+      <div class="bk-sub" id="bkSub"></div>
+      <input type="range" id="bkSeek" min="0" max="1000" value="0" aria-label="ตำแหน่งที่ฟัง">
+      <div class="bk-ctrl">
+        <button data-bk="prev" aria-label="บทก่อนหน้า">⏮</button>
+        <button data-bk="back" aria-label="ถอยหลัง 30 วินาที">↺ 30</button>
+        <button data-bk="toggle" class="bk-play" id="bkPlay">▶︎</button>
+        <button data-bk="fwd" aria-label="ไปข้างหน้า 30 วินาที">30 ↻</button>
+        <button data-bk="next" aria-label="บทถัดไป">⏭</button>
+      </div>
+      <div class="bk-row">
+        <span>🔈</span>
+        <input type="range" id="bkVol" min="0" max="1" step="0.01" aria-label="ความดังเสียงอ่าน">
+        <button class="btn" data-bk="speed" id="bkSpeed">1.0×</button>
+      </div>
+      <details>
+        <summary id="bkCount">รายการบท</summary>
+        <ol class="bk-list" id="bkList"></ol>
+        <div class="bk-tools">
+          <button class="btn" data-bk="add">＋ เพิ่มไฟล์</button>
+          <button class="btn" data-bk="clear">ลบทั้งหมด</button>
+        </div>
+      </details>
+    </div>
+    <input type="file" id="bkFile" accept="audio/*,.m4a,.mp3,.aac,.wav" multiple hidden>
+  </div>
 
   <h2>ชุดเสียงสำเร็จรูป</h2>
   <div class="presets" id="presets"></div>
@@ -144,7 +201,7 @@
     💡 เปิดหลายเสียงพร้อมกันได้ · ตั้งเวลาปิดแล้วเสียงจะค่อยๆ เบาลงในนาทีสุดท้าย ·
     กด “จอมืด” เพื่อพักหน้าจอโดยไม่ต้องปิดแอป
   </p>
-  <p class="note" style="opacity:.6">เวอร์ชัน 11</p>
+  <p class="note" style="opacity:.6">เวอร์ชัน 12</p>
 </main>
 
 <div class="bar"><div class="bar-in">
@@ -517,9 +574,8 @@ function play() {
 function pause() {
   Object.keys(nodes).forEach(stopSound);
   state.playing = false;
-  state.timerEnd = 0;
   if (keepAliveEl) keepAliveEl.pause();
-  releaseWakeLock();
+  if (!book.playing) { state.timerEnd = 0; releaseWakeLock(); }
   updateMedia();
   render();
 }
@@ -561,7 +617,7 @@ const TIMER_OPTIONS = [0, 15, 30, 45, 60, 90];
 let fading = false;
 function setTimer(min) {
   state.timerMin = min;
-  state.timerEnd = min && state.playing ? Date.now() + min * 60000 : 0;
+  state.timerEnd = min && anyPlaying() ? Date.now() + min * 60000 : 0;
   if (fading && ctx) { master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setValueAtTime(1, ctx.currentTime); }
   fading = false;
   save(); closeSheet(); render();
@@ -572,7 +628,7 @@ function tick() {
   document.getElementById("clock").textContent = hm;
   document.getElementById("dimClock").textContent = hm;
 
-  if (state.playing && state.timerEnd) {
+  if (anyPlaying() && state.timerEnd) {
     const left = state.timerEnd - Date.now();
     if (left <= 60000 && !fading && ctx) {           // last minute: gentle fade
       fading = true;
@@ -580,7 +636,13 @@ function tick() {
       master.gain.setValueAtTime(master.gain.value, ctx.currentTime);
       master.gain.linearRampToValueAtTime(0.0001, ctx.currentTime + Math.max(left, 0) / 1000);
     }
-    if (left <= 0) { fading = false; pause(); return; }
+    if (left <= 0) {
+      fading = false;
+      if (book.playing) bookPause();
+      if (state.playing) pause();
+      state.timerEnd = 0;
+      return;
+    }
   }
   renderTimerLabel();
 }
@@ -596,19 +658,236 @@ async function requestWakeLock() {
   try { if ("wakeLock" in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => (wakeLock = null)); } } catch (e) {}
 }
 function releaseWakeLock() { try { wakeLock && wakeLock.release(); } catch (e) {} wakeLock = null; }
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && state.playing) requestWakeLock(); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && anyPlaying()) requestWakeLock(); });
 
 /* ---------------- Lock screen / headphone controls ---------------- */
 function updateMedia() {
   if (!("mediaSession" in navigator)) return;
-  const names = activeIds().map(id => SOUNDS.find(s => s.id === id).name).join(" + ");
+  const ms = navigator.mediaSession, art = [{ src: "icon-512.png", sizes: "512x512", type: "image/png" }];
+  const set = (a, fn) => { try { ms.setActionHandler(a, fn); } catch (e) {} };
   try {
-    navigator.mediaSession.metadata = new MediaMetadata({ title: names || "หลับสบาย", artist: "หลับสบาย", artwork: [{ src: "icon-512.png", sizes: "512x512", type: "image/png" }] });
-    navigator.mediaSession.playbackState = state.playing ? "playing" : "paused";
-    navigator.mediaSession.setActionHandler("play", play);
-    navigator.mediaSession.setActionHandler("pause", pause);
+    if (book.playing || (book.el && book.el.src && !state.playing)) {
+      // lock screen shows the book chapter and controls it
+      ms.metadata = new MediaMetadata({ title: chapterName(book.files[book.idx]), artist: `บทที่ ${book.idx + 1} / ${book.files.length}`, album: "หลับสบาย", artwork: art });
+      ms.playbackState = book.playing ? "playing" : "paused";
+      set("play", bookPlay); set("pause", bookPause);
+      set("previoustrack", () => bookJump(book.idx - 1)); set("nexttrack", () => bookJump(book.idx + 1));
+      set("seekbackward", () => bookSeekBy(-30)); set("seekforward", () => bookSeekBy(30));
+    } else {
+      const names = activeIds().map(id => SOUNDS.find(s => s.id === id).name).join(" + ");
+      ms.metadata = new MediaMetadata({ title: names || "หลับสบาย", artist: "หลับสบาย", artwork: art });
+      ms.playbackState = state.playing ? "playing" : "paused";
+      set("play", play); set("pause", pause);
+      ["previoustrack", "nexttrack", "seekbackward", "seekforward"].forEach(a => set(a, null));
+    }
   } catch (e) {}
 }
+
+/* ---------------- Book player (chapter audio files kept on this device) ---------------- */
+const BOOK_POS_KEY = "sleep-app-book-pos";
+const book = {
+  files: [],          // [{id, name}] sorted by name
+  idx: 0,
+  playing: false,
+  el: null, gain: null, url: null, pendingSeek: null,
+  vol: 0.9, rate: 1.0,
+};
+try { Object.assign(book, (({ vol, rate }) => ({ vol: vol ?? 0.9, rate: rate ?? 1 }))(JSON.parse(localStorage.getItem(BOOK_POS_KEY) || "{}"))); } catch (e) {}
+
+// --- IndexedDB: tiny wrapper (one store, records {id, name, blob})
+function idb() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open("sleep-app", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("book", { keyPath: "id", autoIncrement: true });
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+}
+async function idbDo(mode, fn) {
+  const db = await idb();
+  return new Promise((res, rej) => {
+    const tx = db.transaction("book", mode), st = tx.objectStore("book");
+    const out = fn(st);
+    tx.oncomplete = () => res(out && out.result !== undefined ? out.result : undefined);
+    tx.onerror = () => rej(tx.error);
+  });
+}
+async function loadBookList() {
+  const db = await idb();
+  const all = await new Promise((res, rej) => {
+    const out = [], c = db.transaction("book").objectStore("book").openCursor();
+    c.onsuccess = () => { const cur = c.result; if (cur) { out.push({ id: cur.value.id, name: cur.value.name }); cur.continue(); } else res(out); };
+    c.onerror = () => rej(c.error);
+  });
+  all.sort((a, b) => a.name.localeCompare(b.name, "th", { numeric: true }));
+  book.files = all;
+}
+const getBlob = id => idbDo("readonly", st => st.get(id)).then(r => r && r.blob);
+
+async function addBookFiles(fileList) {
+  const files = [...fileList];
+  if (!files.length) return;
+  $("bkEmpty").firstChild.textContent = `กำลังเก็บไฟล์ ${files.length} ไฟล์…`;
+  const existing = new Map(book.files.map(f => [f.name, f.id]));
+  await idbDo("readwrite", st => {
+    for (const f of files) {
+      if (existing.has(f.name)) st.put({ id: existing.get(f.name), name: f.name, blob: f });
+      else st.add({ name: f.name, blob: f });
+    }
+  });
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
+  await loadBookList();
+  const pos = readPos();
+  book.idx = Math.max(0, book.files.findIndex(f => f.id === pos.id));
+  renderBook();
+}
+async function clearBook() {
+  if (!confirm("ลบไฟล์หนังสือทั้งหมดออกจากเครื่องนี้? (ไฟล์ต้นฉบับในแอปไฟล์ยังอยู่)")) return;
+  bookPause();
+  await idbDo("readwrite", st => st.clear());
+  localStorage.removeItem(BOOK_POS_KEY);
+  book.files = []; book.idx = 0;
+  renderBook();
+}
+
+// --- position memory: which chapter + where in it
+function readPos() { try { return JSON.parse(localStorage.getItem(BOOK_POS_KEY) || "{}"); } catch (e) { return {}; } }
+function savePos() {
+  const f = book.files[book.idx];
+  const t = book.el && book.el.src ? book.el.currentTime : (readPos().id === (f && f.id) ? readPos().t || 0 : 0);
+  localStorage.setItem(BOOK_POS_KEY, JSON.stringify({ id: f ? f.id : null, t, vol: book.vol, rate: book.rate }));
+}
+
+function chapterName(f) { return f ? f.name.replace(/\.[^.]+$/, "").replace(/^\d+\s*[-_.]\s*/, "") : ""; }
+
+function ensureBookAudio() {
+  ensureAudio();
+  if (book.el) return;
+  book.el = new Audio();
+  book.el.setAttribute("playsinline", "");
+  book.el.preload = "auto";
+  // route through Web Audio so volume works on iPhone and the sleep-timer fade covers it
+  const srcNode = ctx.createMediaElementSource(book.el);
+  book.gain = ctx.createGain(); book.gain.gain.value = book.vol;
+  srcNode.connect(book.gain).connect(master);
+  book.el.addEventListener("ended", () => {
+    if (book.idx < book.files.length - 1) { book.idx++; loadChapter(0).then(() => book.playing && book.el.play()); }
+    else { book.playing = false; book.idx = 0; book.el.removeAttribute("src"); localStorage.setItem(BOOK_POS_KEY, JSON.stringify({ id: book.files[0].id, t: 0, vol: book.vol, rate: book.rate })); renderBook(); updateMedia(); }
+  });
+  book.el.addEventListener("loadedmetadata", () => {
+    if (book.pendingSeek != null) { book.el.currentTime = Math.min(book.pendingSeek, Math.max(0, book.el.duration - 1)); book.pendingSeek = null; }
+    renderBookProgress();
+  });
+  let lastSave = 0;
+  book.el.addEventListener("timeupdate", () => {
+    renderBookProgress();
+    if (Date.now() - lastSave > 5000) { lastSave = Date.now(); savePos(); }
+  });
+}
+
+async function loadChapter(startAt) {
+  const f = book.files[book.idx];
+  const blob = await getBlob(f.id);
+  if (book.url) URL.revokeObjectURL(book.url);
+  book.url = URL.createObjectURL(blob);
+  book.pendingSeek = startAt;
+  book.el.src = book.url;
+  book.el.playbackRate = book.rate;
+  savePos(); renderBook(); updateMedia();
+}
+
+async function bookPlay() {
+  if (!book.files.length) return;
+  ensureBookAudio();
+  if (ctx.state !== "running") ctx.resume();
+  if (!fading) { master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setValueAtTime(1, ctx.currentTime); }
+  if (!book.el.src) {
+    const pos = readPos(), f = book.files[book.idx];
+    const resumeAt = pos.id === f.id ? Math.max(0, (pos.t || 0) - 10) : 0;   // back up 10 s so you remember where you were
+    await loadChapter(resumeAt);
+  }
+  book.playing = true;
+  try { await book.el.play(); } catch (e) { book.playing = false; }
+  if (state.timerMin && !state.timerEnd) state.timerEnd = Date.now() + state.timerMin * 60000;
+  requestWakeLock();
+  renderBook(); updateMedia(); renderTimerLabel();
+}
+function bookPause() {
+  if (book.el) book.el.pause();
+  book.playing = false;
+  savePos();
+  if (!state.playing) { state.timerEnd = 0; releaseWakeLock(); }
+  renderBook(); updateMedia(); renderTimerLabel();
+}
+async function bookJump(i, startAt = 0) {
+  if (i < 0 || i >= book.files.length) return;
+  ensureBookAudio();
+  book.idx = i;
+  await loadChapter(startAt);
+  if (book.playing) book.el.play().catch(() => {});
+}
+function bookSeekBy(sec) {
+  if (!book.el || !book.el.src) return;
+  book.el.currentTime = Math.max(0, Math.min(book.el.duration || 0, book.el.currentTime + sec));
+  savePos();
+}
+
+const fmtT = s => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
+  return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s % 60).padStart(2, "0"); };
+
+function renderBookProgress() {
+  const el = book.el, has = el && el.src && isFinite(el.duration);
+  const t = has ? el.currentTime : (readPos().id === (book.files[book.idx] || {}).id ? readPos().t || 0 : 0);
+  $("bkSub").textContent = `บทที่ ${book.idx + 1} / ${book.files.length} · ${fmtT(t)}${has ? " / " + fmtT(el.duration) : ""}`;
+  if (has && document.activeElement !== $("bkSeek")) $("bkSeek").value = Math.round(1000 * el.currentTime / el.duration);
+}
+function renderBook() {
+  const has = book.files.length > 0;
+  $("bkEmpty").hidden = has; $("bkMain").hidden = !has;
+  if (!has) { $("bkEmpty").firstChild.textContent = "ยังไม่มีไฟล์เสียง — เลือกไฟล์บทหนังสือ (.m4a / .mp3) จากแอปไฟล์ เลือกได้หลายไฟล์พร้อมกัน ไฟล์จะเก็บไว้ในเครื่องนี้เท่านั้น"; return; }
+  $("book").classList.toggle("on", book.playing);
+  $("bkTitle").textContent = chapterName(book.files[book.idx]);
+  $("bkPlay").textContent = book.playing ? "⏸" : "▶︎";
+  $("bkSpeed").textContent = book.rate.toFixed(1) + "×";
+  if (document.activeElement !== $("bkVol")) $("bkVol").value = book.vol;
+  $("bkCount").textContent = `รายการบท (${book.files.length})`;
+  $("bkList").innerHTML = book.files.map((f, i) =>
+    `<li data-i="${i}" class="${i === book.idx ? "cur" : ""}"><span>${i + 1}</span><span>${chapterName(f)}</span></li>`).join("");
+  renderBookProgress();
+}
+
+function setupBook() {
+  $("book").addEventListener("click", e => {
+    const b = e.target.closest("[data-bk]");
+    const li = e.target.closest("li[data-i]");
+    if (li) { bookJump(+li.dataset.i).then(() => { if (!book.playing) bookPlay(); }); return; }
+    if (!b) return;
+    switch (b.dataset.bk) {
+      case "add": $("bkFile").click(); break;
+      case "clear": clearBook(); break;
+      case "toggle": book.playing ? bookPause() : bookPlay(); break;
+      case "prev": (book.el && book.el.currentTime > 5) ? bookSeekBy(-1e9) : bookJump(book.idx - 1); break;
+      case "next": bookJump(book.idx + 1); break;
+      case "back": bookSeekBy(-30); break;
+      case "fwd": bookSeekBy(30); break;
+      case "speed": {
+        const r = [1.0, 0.9, 0.8, 1.1, 1.2]; book.rate = r[(r.indexOf(book.rate) + 1) % r.length] || 1;
+        if (book.el) book.el.playbackRate = book.rate; savePos(); renderBook(); break;
+      }
+    }
+  });
+  $("bkFile").addEventListener("change", e => { addBookFiles(e.target.files); e.target.value = ""; });
+  $("bkVol").addEventListener("input", e => { book.vol = +e.target.value; if (book.gain) book.gain.gain.setTargetAtTime(book.vol, ctx.currentTime, 0.05); savePos(); });
+  $("bkSeek").addEventListener("change", e => { if (book.el && isFinite(book.el.duration)) { book.el.currentTime = book.el.duration * e.target.value / 1000; savePos(); } });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") savePos(); });
+  window.addEventListener("pagehide", savePos);
+  loadBookList().then(() => {
+    const pos = readPos();
+    book.idx = Math.max(0, book.files.findIndex(f => f.id === pos.id));
+    renderBook();
+  }).catch(() => renderBook());
+}
+
+const anyPlaying = () => state.playing || book.playing;
 
 /* ---------------- UI ---------------- */
 const $ = id => document.getElementById(id);
@@ -647,7 +926,7 @@ function buildUI() {
   let lastTap = 0;
   $("dim").addEventListener("click", () => {
     const now = Date.now();
-    if (now - lastTap < 400) { $("dim").classList.remove("open"); if (!state.playing) releaseWakeLock(); }
+    if (now - lastTap < 400) { $("dim").classList.remove("open"); if (!anyPlaying()) releaseWakeLock(); }
     lastTap = now;
   });
 }
@@ -674,16 +953,19 @@ function renderTimerLabel() {
   const tb = $("timerBtn");
   let label = "⏱ ตั้งเวลา", info = "";
   if (state.timerMin) {
-    if (state.playing && state.timerEnd) { label = "⏱ " + fmtLeft(state.timerEnd - Date.now()); info = "ปิดเสียงในอีก " + fmtLeft(state.timerEnd - Date.now()); }
+    if (anyPlaying() && state.timerEnd) { label = "⏱ " + fmtLeft(state.timerEnd - Date.now()); info = "ปิดเสียงในอีก " + fmtLeft(state.timerEnd - Date.now()); }
     else label = `⏱ ${state.timerMin} นาที`;
   }
   tb.textContent = label;
   tb.classList.toggle("active", !!state.timerMin);
-  const names = activeIds().map(id => SOUNDS.find(s => s.id === id).name).join(" · ");
-  $("dimInfo").innerHTML = state.playing ? `${names}<br>${info}` : "ไม่มีเสียงเล่นอยู่";
+  const parts = [];
+  if (book.playing) parts.push("📖 " + chapterName(book.files[book.idx]));
+  if (state.playing) parts.push(activeIds().map(id => SOUNDS.find(s => s.id === id).name).join(" · "));
+  $("dimInfo").innerHTML = parts.length ? parts.join("<br>") + (info ? "<br>" + info : "") : "ไม่มีเสียงเล่นอยู่";
 }
 
 buildUI();
+setupBook();
 render();
 tick();
 setInterval(tick, 1000);
@@ -693,7 +975,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
   // When a new version takes over, reload once so it shows — but never while sound is playing
   let reloaded = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (!reloaded && !state.playing) { reloaded = true; location.reload(); }
+    if (!reloaded && !anyPlaying()) { reloaded = true; location.reload(); }
   });
 }
 </script>
