@@ -201,7 +201,7 @@
     💡 เปิดหลายเสียงพร้อมกันได้ · ตั้งเวลาปิดแล้วเสียงจะค่อยๆ เบาลงในนาทีสุดท้าย ·
     กด “จอมืด” เพื่อพักหน้าจอโดยไม่ต้องปิดแอป
   </p>
-  <p class="note" style="opacity:.6">เวอร์ชัน 12</p>
+  <p class="note" style="opacity:.6">เวอร์ชัน 13</p>
 </main>
 
 <div class="bar"><div class="bar-in">
@@ -753,7 +753,10 @@ async function clearBook() {
 function readPos() { try { return JSON.parse(localStorage.getItem(BOOK_POS_KEY) || "{}"); } catch (e) { return {}; } }
 function savePos() {
   const f = book.files[book.idx];
-  const t = book.el && book.el.src ? book.el.currentTime : (readPos().id === (f && f.id) ? readPos().t || 0 : 0);
+  let t;
+  if (book.pendingSeek != null) t = book.pendingSeek;                 // still on its way to the remembered spot
+  else if (book.el && book.el.src) t = book.el.currentTime;
+  else t = readPos().id === (f && f.id) ? readPos().t || 0 : 0;
   localStorage.setItem(BOOK_POS_KEY, JSON.stringify({ id: f ? f.id : null, t, vol: book.vol, rate: book.rate }));
 }
 
@@ -773,10 +776,14 @@ function ensureBookAudio() {
     if (book.idx < book.files.length - 1) { book.idx++; loadChapter(0).then(() => book.playing && book.el.play()); }
     else { book.playing = false; book.idx = 0; book.el.removeAttribute("src"); localStorage.setItem(BOOK_POS_KEY, JSON.stringify({ id: book.files[0].id, t: 0, vol: book.vol, rate: book.rate })); renderBook(); updateMedia(); }
   });
-  book.el.addEventListener("loadedmetadata", () => {
-    if (book.pendingSeek != null) { book.el.currentTime = Math.min(book.pendingSeek, Math.max(0, book.el.duration - 1)); book.pendingSeek = null; }
-    renderBookProgress();
-  });
+  const applySeek = () => {
+    if (book.pendingSeek == null || !isFinite(book.el.duration)) return;
+    const target = Math.min(book.pendingSeek, Math.max(0, book.el.duration - 1));
+    if (Math.abs(book.el.currentTime - target) < 1) { book.pendingSeek = null; return; }   // arrived
+    try { book.el.currentTime = target; } catch (e) {}
+  };
+  ["loadedmetadata", "canplay", "playing", "timeupdate"].forEach(ev => book.el.addEventListener(ev, applySeek));
+  book.el.addEventListener("loadedmetadata", renderBookProgress);
   let lastSave = 0;
   book.el.addEventListener("timeupdate", () => {
     renderBookProgress();
@@ -802,7 +809,7 @@ async function bookPlay() {
   if (!fading) { master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setValueAtTime(1, ctx.currentTime); }
   if (!book.el.src) {
     const pos = readPos(), f = book.files[book.idx];
-    const resumeAt = pos.id === f.id ? Math.max(0, (pos.t || 0) - 10) : 0;   // back up 10 s so you remember where you were
+    const resumeAt = pos.id === f.id ? Math.max(0, (pos.t || 0) - 5) : 0;   // back up 5 s so you remember where you were
     await loadChapter(resumeAt);
   }
   book.playing = true;
@@ -827,6 +834,7 @@ async function bookJump(i, startAt = 0) {
 }
 function bookSeekBy(sec) {
   if (!book.el || !book.el.src) return;
+  book.pendingSeek = null;                     // the listener's own jump wins over a pending resume
   book.el.currentTime = Math.max(0, Math.min(book.el.duration || 0, book.el.currentTime + sec));
   savePos();
 }
@@ -836,7 +844,8 @@ const fmtT = s => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s 
 
 function renderBookProgress() {
   const el = book.el, has = el && el.src && isFinite(el.duration);
-  const t = has ? el.currentTime : (readPos().id === (book.files[book.idx] || {}).id ? readPos().t || 0 : 0);
+  const t = book.pendingSeek != null ? book.pendingSeek
+          : has ? el.currentTime : (readPos().id === (book.files[book.idx] || {}).id ? readPos().t || 0 : 0);
   $("bkSub").textContent = `บทที่ ${book.idx + 1} / ${book.files.length} · ${fmtT(t)}${has ? " / " + fmtT(el.duration) : ""}`;
   if (has && document.activeElement !== $("bkSeek")) $("bkSeek").value = Math.round(1000 * el.currentTime / el.duration);
 }
@@ -877,7 +886,7 @@ function setupBook() {
   });
   $("bkFile").addEventListener("change", e => { addBookFiles(e.target.files); e.target.value = ""; });
   $("bkVol").addEventListener("input", e => { book.vol = +e.target.value; if (book.gain) book.gain.gain.setTargetAtTime(book.vol, ctx.currentTime, 0.05); savePos(); });
-  $("bkSeek").addEventListener("change", e => { if (book.el && isFinite(book.el.duration)) { book.el.currentTime = book.el.duration * e.target.value / 1000; savePos(); } });
+  $("bkSeek").addEventListener("change", e => { if (book.el && isFinite(book.el.duration)) { book.pendingSeek = null; book.el.currentTime = book.el.duration * e.target.value / 1000; savePos(); } });
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") savePos(); });
   window.addEventListener("pagehide", savePos);
   loadBookList().then(() => {
