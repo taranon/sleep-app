@@ -420,7 +420,7 @@
     <p class="note">ที่มาของบทสวด: หนังสือสวดมนต์ภาษาไทยที่แจกฟรีบน dhammatalks.org (คัดลอกตามต้นฉบับ)</p>
   </section>
 
-  <p class="note" style="opacity:.6">เวอร์ชัน 14</p>
+  <p class="note" style="opacity:.6">เวอร์ชัน 15</p>
 </main>
 
 <div class="dock">
@@ -1182,7 +1182,7 @@ function saveChant() {
   chant.savedId = f ? f.id : null;
   localStorage.setItem(CHANT_KEY, JSON.stringify({ rounds: chant.rounds, next: chant.next, vol: chant.vol, id: chant.savedId }));
 }
-const chantRoundText = () => chant.rounds ? `รอบที่ ${chant.round} / ${chant.rounds}` : `รอบที่ ${chant.round} · วนไม่จำกัด`;
+const chantRoundText = () => chant.rounds ? `รอบที่ ${Math.min(chant.round, chant.rounds)} / ${chant.rounds}` : `รอบที่ ${chant.round} · วนไม่จำกัด`;
 
 async function loadChantList() {
   chant.files = await idbList("chant");
@@ -1419,7 +1419,10 @@ function breathStart() {
   ensureAudio(); resetMaster();
   breath.running = true; breath.msg = "";
   breath.end = Date.now() + breath.min * 60000;
-  $("orb").classList.remove("idle");
+  const orb = $("orb");
+  orb.classList.remove("idle");
+  orb.style.transitionDuration = "0s"; orb.style.transform = "scale(.5)";
+  void orb.offsetWidth;                      // let the browser register "small" so the first breath grows smoothly
   requestWakeLock();
   breath.iv = setInterval(renderBreathCount, 200);
   breathPhase(0);
