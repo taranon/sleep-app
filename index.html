@@ -229,6 +229,13 @@
   .m-clock { font-family: var(--serif); font-size: 56px; font-weight: 400; font-variant-numeric: tabular-nums; }
   .m-state { color: var(--muted); font-size: 14px; margin-top: 2px; }
 
+  /* Background picker */
+  .bg-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+  .bg-row::-webkit-scrollbar { display: none; }
+  .bg-row .chip { flex: 0 0 auto; white-space: nowrap; }
+  .bg-sub { font-size: 12px; color: var(--muted); margin: 10px 2px 6px; }
+  .bgpick .bk-row { margin-top: 6px; }
+
   /* Chant text */
   .chant-text details { border-top: 1px solid var(--line); padding: 4px 0; margin: 0; }
   .chant-text details:first-child { border-top: 0; }
@@ -319,8 +326,10 @@
       <div class="opt-label">นานเท่าไร</div>
       <div class="chips" id="brMin"></div>
       <label class="tog"><input type="checkbox" id="brCue"> เสียงกระดิ่งเบาๆ บอกจังหวะ</label>
-      <label class="tog"><input type="checkbox" id="brSleep"> ครบแล้วเปิดเสียงช่วยนอนต่อ</label>
+      <label class="tog"><input type="checkbox" id="brSleep"> ฝึกจบแล้วให้เสียงเล่นต่อไว้ช่วยนอน</label>
     </div>
+    <div class="opt-label">เสียงคลอ — เปลี่ยนได้ระหว่างฝึก</div>
+    <div class="bgpick" id="brBg"></div>
     <button class="bigbtn" id="brBtn">เริ่ม</button>
   </section>
 
@@ -333,9 +342,9 @@
       <div class="chips" id="mMin"></div>
       <div class="opt-label">ระฆังระหว่างทาง</div>
       <div class="chips" id="mInt"></div>
-      <div class="opt-label">เสียงพื้นหลังเบาๆ</div>
-      <div class="chips" id="mBg"></div>
     </div>
+    <div class="opt-label">เสียงคลอเบาๆ — เปลี่ยนได้ระหว่างนั่ง</div>
+    <div class="bgpick" id="mBg"></div>
     <button class="bigbtn" id="mBtn">เริ่ม</button>
   </section>
 
@@ -420,7 +429,7 @@
     <p class="note">ที่มาของบทสวด: หนังสือสวดมนต์ภาษาไทยที่แจกฟรีบน dhammatalks.org (คัดลอกตามต้นฉบับ)</p>
   </section>
 
-  <p class="note" style="opacity:.6">เวอร์ชัน 15</p>
+  <p class="note" style="opacity:.6">เวอร์ชัน 16</p>
 </main>
 
 <div class="dock">
@@ -504,7 +513,7 @@ function save() {
 }
 
 /* ---------------- Audio engine ---------------- */
-let ctx = null, master = null, reverb = null, keepAliveEl = null;
+let ctx = null, master = null, reverb = null, keepAliveEl = null, bellOut = null, bellVerb = null, ambBus = null;
 
 function makeImpulse(seconds) {
   const sr = ctx.sampleRate, len = Math.floor(sr * seconds), b = ctx.createBuffer(2, len, sr);
@@ -527,11 +536,17 @@ function ensureAudio() {
     const comp = ctx.createDynamicsCompressor();   // keep mixes from clipping
     comp.threshold.value = -14; comp.ratio.value = 3;
     master.connect(comp).connect(ctx.destination);
-    // Shared soft reverb (room echo) for bells, bowls and music
+    // Meditation bells and breathing cues skip "master", so the sleep-timer fade never silences them
+    bellOut = ctx.createGain(); bellOut.connect(comp);
+    bellVerb = ctx.createConvolver(); bellVerb.buffer = makeImpulse(4.5);
+    const bwet = ctx.createGain(); bwet.gain.value = 0.9; bellVerb.connect(bwet).connect(bellOut);
+    // Background sounds (the mixer and chanting) share one level knob, quieter on the breathing/meditation pages
+    ambBus = ctx.createGain(); ambBus.gain.value = ambLevel(); ambBus.connect(master);
+    // Shared soft reverb (room echo) for bowls and music
     reverb = ctx.createConvolver();
     reverb.buffer = makeImpulse(4.5);
     const wet = ctx.createGain(); wet.gain.value = 0.9;
-    reverb.connect(wet).connect(master);
+    reverb.connect(wet).connect(ambBus);
     // A silent looping <audio> tells iOS this is media playback (helps keep sound going)
     keepAliveEl = document.createElement("audio");
     keepAliveEl.src = silentWavUrl();
@@ -770,7 +785,7 @@ function startSound(id) {
   const gain = ctx.createGain();
   gain.gain.value = 0;
   gain.gain.setTargetAtTime(curve(state.vol[id]), ctx.currentTime, 0.6);  // fade in
-  out.connect(gain).connect(master);
+  out.connect(gain).connect(ambBus);
   const def = SOUNDS.find(s => s.id === id);
   if (def.rev) { const send = ctx.createGain(); send.gain.value = def.rev; gain.connect(send).connect(reverb); }
   nodes[id] = {
@@ -1169,7 +1184,7 @@ function setupBook() {
 /* ---------------- Chanting (your own audio files, separate from the book) ---------------- */
 const CHANT_KEY = "sleep-app-chant";
 const ROUND_OPTIONS = [1, 3, 5, 9, 0];          // 0 = keep going round and round
-const chant = { files: [], idx: 0, playing: false, el: null, gain: null, url: null, rounds: 1, round: 1, next: false, vol: 0.9, savedId: null };
+const chant = { files: [], idx: 0, playing: false, el: null, gain: null, url: null, rounds: 1, round: 1, next: false, vol: 0.9, savedId: null, bgLoop: false };
 try {
   const s = JSON.parse(localStorage.getItem(CHANT_KEY) || "{}");
   if (s.rounds != null) chant.rounds = s.rounds;
@@ -1182,7 +1197,7 @@ function saveChant() {
   chant.savedId = f ? f.id : null;
   localStorage.setItem(CHANT_KEY, JSON.stringify({ rounds: chant.rounds, next: chant.next, vol: chant.vol, id: chant.savedId }));
 }
-const chantRoundText = () => chant.rounds ? `รอบที่ ${Math.min(chant.round, chant.rounds)} / ${chant.rounds}` : `รอบที่ ${chant.round} · วนไม่จำกัด`;
+const chantRoundText = () => chant.bgLoop ? `รอบที่ ${chant.round} · เสียงคลอ` : chant.rounds ? `รอบที่ ${Math.min(chant.round, chant.rounds)} / ${chant.rounds}` : `รอบที่ ${chant.round} · วนไม่จำกัด`;
 
 async function loadChantList() {
   chant.files = await idbList("chant");
@@ -1196,13 +1211,13 @@ function ensureChantAudio() {
   chant.el.preload = "auto";
   const srcNode = ctx.createMediaElementSource(chant.el);
   chant.gain = ctx.createGain(); chant.gain.gain.value = chant.vol;
-  srcNode.connect(chant.gain).connect(master);
+  srcNode.connect(chant.gain).connect(ambBus);
   chant.el.addEventListener("ended", chantEnded);
   chant.el.addEventListener("timeupdate", renderChantProgress);
   chant.el.addEventListener("loadedmetadata", renderChantProgress);
 }
 function chantEnded() {
-  if (!chant.rounds || chant.round < chant.rounds) {           // another round of the same chant
+  if (chant.bgLoop || !chant.rounds || chant.round < chant.rounds) {   // another round (background use loops forever)
     chant.round++;
     chant.el.currentTime = 0;
     chant.el.play().catch(() => {});
@@ -1282,7 +1297,7 @@ function renderChantProgress() {
 function renderChant() {
   const has = chant.files.length > 0;
   $("chEmpty").hidden = has; $("chMain").hidden = !has;
-  if (!has) { $("chEmptyTxt").textContent = "ยังไม่มีไฟล์ — เลือกไฟล์เสียงสวดมนต์ (.m4a / .mp3) จากแอปไฟล์ เลือกได้หลายไฟล์ ไฟล์จะเก็บไว้ในเครื่องนี้เท่านั้น"; return; }
+  if (!has) { $("chEmptyTxt").textContent = "ยังไม่มีไฟล์ — เลือกไฟล์เสียงสวดมนต์ (.m4a / .mp3) จากแอปไฟล์ เลือกได้หลายไฟล์ ไฟล์จะเก็บไว้ในเครื่องนี้เท่านั้น"; renderBgPick(); return; }
   $("chCard").classList.toggle("on", chant.playing);
   $("chTitle").textContent = chapterName(chant.files[chant.idx]);
   $("chPlay").textContent = chant.playing ? "⏸" : "▶︎";
@@ -1293,9 +1308,11 @@ function renderChant() {
   $("chList").innerHTML = chant.files.map((f, i) =>
     `<li data-i="${i}" class="${i === chant.idx ? "cur" : ""}"><span>${i + 1}</span><span>${chapterName(f)}</span><button class="x" data-del="${i}" aria-label="ลบ">✕</button></li>`).join("");
   renderChantProgress();
+  renderBgPick();
 }
 function setupChant() {
   $("chCard").addEventListener("click", e => {
+    if (e.target.closest("li[data-i], [data-ch]")) chant.bgLoop = false;    // using the chant page = normal rounds again
     const del = e.target.closest("[data-del]");
     if (del) { deleteChant(+del.dataset.del); return; }
     const li = e.target.closest("li[data-i]");
@@ -1323,42 +1340,31 @@ function setupChant() {
 const MEDIT_KEY = "sleep-app-medit";
 const MEDIT_MIN = [5, 10, 15, 20, 30, 45, 60];
 const MEDIT_INT = [0, 5, 10, 15];
-const MEDIT_BG = [["none", "ไม่มี"], ["rain", "🌧️ ฝน"], ["pad", "☁️ เพลงสปา"], ["ocean", "🌊 คลื่น"], ["brown", "🟤 Brown noise"]];
-const medit = { min: 10, interval: 0, bg: "none", running: false, done: false, startAt: 0, endAt: 0, bus: null, bgNode: null };
-try { const s = JSON.parse(localStorage.getItem(MEDIT_KEY) || "{}"); for (const k of ["min", "interval", "bg"]) if (s[k] != null) medit[k] = s[k]; } catch (e) {}
-const saveMedit = () => localStorage.setItem(MEDIT_KEY, JSON.stringify({ min: medit.min, interval: medit.interval, bg: medit.bg }));
+const medit = { min: 10, interval: 0, running: false, done: false, startAt: 0, endAt: 0, tEnd: 0, bus: null };
+try { const s = JSON.parse(localStorage.getItem(MEDIT_KEY) || "{}"); for (const k of ["min", "interval"]) if (s[k] != null) medit[k] = s[k]; } catch (e) {}
+const saveMedit = () => localStorage.setItem(MEDIT_KEY, JSON.stringify({ min: medit.min, interval: medit.interval }));
 
 function meditBell(t, amp) { bell(medit.bus, t, 220, amp, BOWL_PARTIALS, 14); }
 function meditStart() {
   ensureAudio(); resetMaster();
-  const bus = ctx.createGain(); bus.connect(master);
-  const send = ctx.createGain(); send.gain.value = 0.5; bus.connect(send).connect(reverb);
+  const bus = ctx.createGain(); bus.connect(bellOut);
+  const send = ctx.createGain(); send.gain.value = 0.5; bus.connect(send).connect(bellVerb);
   medit.bus = bus;
   const t0 = ctx.currentTime + 0.4, dur = medit.min * 60, tEnd = t0 + dur;
   meditBell(t0, 0.42);                                                      // start bell
   if (medit.interval) for (let k = medit.interval * 60; k < dur - 30; k += medit.interval * 60) meditBell(t0 + k, 0.26);
   [0, 5, 10].forEach((d, i) => meditBell(tEnd + d, 0.42 - i * 0.07));      // end: three strikes
-  if (medit.bg !== "none") {
-    const { out, parts } = build(medit.bg), g = ctx.createGain();
-    g.gain.setValueAtTime(0, ctx.currentTime);
-    g.gain.linearRampToValueAtTime(0.3, t0 + 6);                           // fade in
-    g.gain.setValueAtTime(0.3, tEnd);
-    g.gain.linearRampToValueAtTime(0.0001, tEnd + 12);                     // fades out by itself at the end
-    out.connect(g).connect(master);
-    medit.bgNode = { parts, g };
-  }
   medit.running = true; medit.done = false;
-  medit.startAt = Date.now() + 400; medit.endAt = medit.startAt + dur * 1000;
+  medit.startAt = Date.now() + 400; medit.endAt = medit.startAt + dur * 1000; medit.tEnd = tEnd;
+  applyAmbLevel();                                    // background quiet now, and fading out by itself at the end
   requestWakeLock(); updateMedia(); renderMedit();
 }
 function meditStop(finished) {
-  const bus = medit.bus, bg = medit.bgNode;
+  const bus = medit.bus;
   if (bus) { bus.gain.cancelScheduledValues(ctx.currentTime); bus.gain.setTargetAtTime(0, ctx.currentTime, 0.3); setTimeout(() => bus.disconnect(), 1500); }
-  if (bg) {
-    bg.g.gain.cancelScheduledValues(ctx.currentTime); bg.g.gain.setTargetAtTime(0, ctx.currentTime, 0.3);
-    setTimeout(() => { bg.parts.forEach(p => { try { p.stop(); } catch (e) {} }); bg.g.disconnect(); }, 1500);
-  }
-  medit.bus = null; medit.bgNode = null; medit.running = false; medit.done = !!finished;
+  medit.bus = null; medit.running = false; medit.done = !!finished;
+  bgStopAll();                                        // the background sound ends with the sitting
+  setTimeout(() => { if (!medit.running) applyAmbLevel(); }, 1600);   // put the level back once it has gone quiet
   afterStop(); updateMedia(); renderMedit(); renderTimerLabel();
 }
 function meditTick() {
@@ -1382,7 +1388,6 @@ function renderMedit() {
   const chips = (id, list, cur, fmt) => $(id).innerHTML = list.map(v => `<button class="chip${v === cur ? " sel" : ""}" data-v="${v}">${fmt(v)}</button>`).join("");
   chips("mMin", MEDIT_MIN, medit.min, v => v);
   chips("mInt", MEDIT_INT, medit.interval, v => v ? `ทุก ${v} นาที` : "ไม่มี");
-  $("mBg").innerHTML = MEDIT_BG.map(([v, n]) => `<button class="chip${v === medit.bg ? " sel" : ""}" data-v="${v}">${n}</button>`).join("");
   $("mOpts").hidden = medit.running;
   $("mBtn").textContent = medit.running ? "หยุด" : "เริ่ม";
   $("mBtn").classList.toggle("stop", medit.running);
@@ -1391,7 +1396,6 @@ function renderMedit() {
 function setupMedit() {
   $("mMin").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (b) { medit.min = +b.dataset.v; medit.done = false; saveMedit(); renderMedit(); } });
   $("mInt").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (b) { medit.interval = +b.dataset.v; saveMedit(); renderMedit(); } });
-  $("mBg").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (b) { medit.bg = b.dataset.v; saveMedit(); renderMedit(); } });
   $("mBtn").onclick = () => (medit.running ? meditStop(false) : meditStart());
   renderMedit();
 }
@@ -1412,7 +1416,7 @@ const saveBreath = () => localStorage.setItem(BREATH_KEY, JSON.stringify({ pat: 
 let cueBus = null;
 function breathCue(kind) {
   if (kind === "hold") return;
-  if (!cueBus) { cueBus = ctx.createGain(); cueBus.connect(master); const s = ctx.createGain(); s.gain.value = 0.4; cueBus.connect(s).connect(reverb); }
+  if (!cueBus) { cueBus = ctx.createGain(); cueBus.connect(bellOut); const s = ctx.createGain(); s.gain.value = 0.4; cueBus.connect(s).connect(bellVerb); }
   bell(cueBus, ctx.currentTime + 0.02, kind === "in" ? 392 : 293.66, 0.07, CHIME_PARTIALS, 3);
 }
 function breathStart() {
@@ -1425,6 +1429,7 @@ function breathStart() {
   void orb.offsetWidth;                      // let the browser register "small" so the first breath grows smoothly
   requestWakeLock();
   breath.iv = setInterval(renderBreathCount, 200);
+  applyAmbLevel();
   breathPhase(0);
   renderBreath();
 }
@@ -1450,7 +1455,10 @@ function breathEnd(finished) {
   orb.style.transitionDuration = "1.5s"; orb.style.transform = "";
   setTimeout(() => { if (!breath.running) { orb.style.transitionDuration = ""; orb.classList.add("idle"); } }, 1600);
   breath.msg = finished ? "ครบแล้ว 🌙" : "";
-  if (finished && breath.thenSleep) { play(); breath.msg = "ครบแล้ว — เปิดเสียงช่วยนอนให้แล้ว 🌙"; }
+  if (!breath.thenSleep) bgStopAll();                               // background ends with the practice
+  else if (finished && bgCurrent() === "none") { play(); breath.msg = "ครบแล้ว — เปิดเสียงช่วยนอนให้แล้ว 🌙"; }
+  else if (bgCurrent() !== "none") breath.msg = (finished ? "ครบแล้ว 🌙 " : "") + "เสียงยังเล่นต่อ";
+  applyAmbLevel();
   afterStop();
   renderBreath();
 }
@@ -1479,6 +1487,95 @@ function setupBreath() {
   renderBreath();
 }
 
+/* ---------------- Background sound picker (breathing + meditation pages) ---------------- */
+// One sound engine for the whole app: picking here drives the same mixer as the Sounds tab (or loops a chant file),
+// so two sets of sounds never play on top of each other.
+const BG_KEY = "sleep-app-bg";
+const bgPick = { vol: 0.6, sig: "" };
+try { const s = JSON.parse(localStorage.getItem(BG_KEY) || "{}"); if (s.vol != null) bgPick.vol = s.vol; } catch (e) {}
+const saveBg = () => localStorage.setItem(BG_KEY, JSON.stringify({ vol: bgPick.vol }));
+function ambLevel() {
+  const quiet = ["breath", "medit"].includes(document.body.dataset.page) || medit.running || breath.running;
+  return quiet ? bgPick.vol : 1;
+}
+function applyAmbLevel() {
+  if (!ctx || !ambBus) return;
+  const g = ambBus.gain, now = ctx.currentTime;
+  let lv = ambLevel();
+  if (medit.running && now >= medit.tEnd) lv = 0.0001;               // sitting is over: stay faded
+  g.cancelScheduledValues(now);
+  g.setValueAtTime(g.value, now);
+  g.linearRampToValueAtTime(lv, now + 0.4);
+  if (medit.running && medit.tEnd > now + 0.5) {                     // fade out on the audio clock, works with the phone locked
+    g.setValueAtTime(lv, medit.tEnd);
+    g.linearRampToValueAtTime(0.0001, medit.tEnd + 12);
+  }
+}
+function bgCurrent() {
+  if (chant.playing && chant.bgLoop && chant.files[chant.idx]) return "c:" + chant.files[chant.idx].id;
+  if (!state.playing) return "none";
+  if (currentPreset) return "p:" + currentPreset;
+  const ids = activeIds();
+  return ids.length === 1 ? "s:" + ids[0] : "mix";
+}
+function stopBgChant() { if (chant.bgLoop) { chant.bgLoop = false; if (chant.playing) chantPause(); } }
+function bgStopAll() { stopBgChant(); if (state.playing) pause(); }
+async function bgSelect(key) {
+  if (key === "none" || key === bgCurrent()) { bgStopAll(); renderBgPick(); return; }   // tap again = off
+  ensureAudio();
+  const kind = key[0], id = key.slice(2);
+  if (kind === "c") {
+    if (state.playing) pause();
+    const i = chant.files.findIndex(f => String(f.id) === id);
+    if (i < 0) return;
+    chant.bgLoop = true;
+    await chantJump(i);
+  } else {
+    stopBgChant();
+    if (kind === "p") applyPreset(PRESETS.find(p => p.id === id));
+    else { Object.keys(nodes).forEach(stopSound); state.on = { [id]: true }; currentPreset = null; state.playing = false; save(); play(); }
+  }
+  applyAmbLevel(); renderBgPick();
+}
+function renderBgPick() {
+  const cur = bgCurrent();
+  const keys = [["", ["none", ...(cur === "mix" ? ["mix"] : []), ...PRESETS.map(p => "p:" + p.id)]],
+                ["เสียงเดี่ยว", SOUNDS.map(s => "s:" + s.id)]];
+  if (chant.files.length) keys.push(["สวดมนต์ของฉัน (วนไปเรื่อยๆ)", chant.files.map(f => "c:" + f.id)]);
+  const label = k => {
+    if (k === "none") return "ไม่มี";
+    if (k === "mix") return "🎵 เสียงที่เปิดจากแท็บเสียง";
+    const id = k.slice(2);
+    if (k[0] === "p") { const p = PRESETS.find(x => x.id === id); return p.icon + " " + p.name; }
+    if (k[0] === "s") { const s = SOUNDS.find(x => x.id === id); return s.icon + " " + s.name; }
+    return "🙏 " + chapterName(chant.files.find(f => String(f.id) === id));
+  };
+  const sig = JSON.stringify(keys) + chant.files.map(f => f.name).join("|");
+  for (const box of [$("brBg"), $("mBg")]) {
+    if (sig !== bgPick.sig || !box.firstChild) {                     // rebuild only when the choices change (keeps scroll spots)
+      const scroll = [...box.querySelectorAll(".bg-row")].map(r => r.scrollLeft);
+      box.innerHTML = keys.map(([t, ks]) => (t ? `<div class="bg-sub">${t}</div>` : "") +
+        `<div class="bg-row">${ks.map(k => `<button class="chip" data-bg="${k}">${label(k)}</button>`).join("")}</div>`).join("") +
+        `<div class="bk-row"><span>🔈 ดังเบา</span><input type="range" class="bgVol" min="0.05" max="1" step="0.01" aria-label="ความดังเสียงคลอ"></div>`;
+      box.querySelectorAll(".bg-row").forEach((r, i) => (r.scrollLeft = scroll[i] || 0));
+    }
+    box.querySelectorAll("[data-bg]").forEach(b => b.classList.toggle("sel", b.dataset.bg === cur));
+    const v = box.querySelector(".bgVol"); if (document.activeElement !== v) v.value = bgPick.vol;
+  }
+  bgPick.sig = sig;
+}
+function setupBgPick() {
+  for (const box of [$("brBg"), $("mBg")]) {
+    box.addEventListener("click", e => { const b = e.target.closest("[data-bg]"); if (b) bgSelect(b.dataset.bg); });
+    box.addEventListener("input", e => {
+      if (!e.target.classList.contains("bgVol")) return;
+      bgPick.vol = +e.target.value; saveBg(); applyAmbLevel();
+      document.querySelectorAll(".bgVol").forEach(sl => { if (sl !== e.target) sl.value = bgPick.vol; });
+    });
+  }
+  renderBgPick();
+}
+
 /* ---------------- Theme + pages ---------------- */
 const THEME_KEY = "sleep-app-theme", PAGE_KEY = "sleep-app-page";
 function applyTheme(t) {
@@ -1492,6 +1589,7 @@ function showPage(p) {
   document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.go === p));
   document.body.dataset.page = p;
   localStorage.setItem(PAGE_KEY, p);
+  applyAmbLevel();
   window.scrollTo(0, 0);
 }
 function setupShell() {
@@ -1567,6 +1665,7 @@ function render() {
   pb.textContent = state.playing ? "⏸ หยุดเสียง" : "▶︎ เล่นเสียง";
   pb.classList.toggle("playing", state.playing);
   renderTimerLabel();
+  renderBgPick();
 }
 function renderTimerLabel() {
   const tb = $("timerBtn");
@@ -1591,6 +1690,7 @@ setupBook();
 setupChant();
 setupMedit();
 setupBreath();
+setupBgPick();
 render();
 tick();
 setInterval(tick, 1000);
