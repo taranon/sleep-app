@@ -7,12 +7,12 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="หลับสบาย">
-<meta name="theme-color" content="#120d24">
+<meta name="theme-color" content="#dcd0f2">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>หลับสบาย</title>
-<script>try { if (localStorage.getItem("sleep-app-theme") === "light") document.documentElement.dataset.theme = "light"; } catch (e) {}</script>
+<script>try { if (localStorage.getItem("sleep-app-theme2") !== "dark") document.documentElement.dataset.theme = "light"; } catch (e) {}</script>
 <style>
   /* Theme: dark purple (default) and light lavender. Colors only — layout is our own. */
   :root {
@@ -241,9 +241,97 @@
   .chant-text details:first-child { border-top: 0; }
   .chant-text summary { font-family: var(--serif); font-size: 16px; color: var(--text); padding: 8px 0; }
   .chant-text p { font-size: 17px; line-height: 2; white-space: pre-line; margin: 0 0 8px; -webkit-user-select: text; user-select: text; }
+
+  /* ===== Pastel look (v17): lavender → pink → peach, own drawings ===== */
+  :root {
+    --bgimg: linear-gradient(180deg, #2e2650 0%, #251e3d 45%, #1c1729 100%);
+    --card: rgba(255,255,255,.07); --card-on: rgba(201,184,255,.16); --line: rgba(255,255,255,.09);
+    --text: #efe8fb; --muted: #ab9fc8; --accent: #c4b3f5; --warm: #f5c4b8;
+    --grad: linear-gradient(135deg, #b7a6ec 0%, #e2b3d6 100%); --on-grad: #2b2149;
+    --play: #b8a7ee; --on-play: #fff; --icbg: rgba(196,179,245,.14); --tabon: rgba(255,255,255,.14);
+    --track: rgba(255,255,255,.16); --thumb: #e9e1ff;
+    --dockfade: rgba(28,23,41,.94); --tabs: rgba(255,255,255,.09); --sheet: #251e3d;
+    --shadow: 0 10px 30px rgba(0,0,0,.3); --cardshadow: none;
+    --sky1: #2f2860; --sky2: #5a4b8e; --sky3: #8e74a4; --cloud: #cdb7dc; --cloud2: #7f6ca9; --glow: #ffe6d2;
+  }
+  html[data-theme=light] {
+    --bgimg: linear-gradient(180deg, #dcd0f2 0%, #e9ddf0 36%, #f2e2ec 64%, #f8ece7 100%);
+    --card: rgba(255,255,255,.66); --card-on: rgba(255,255,255,.92); --line: rgba(120,95,180,.10);
+    --text: #3a3152; --muted: #8f87a8; --accent: #9583d8; --warm: #d0806a;
+    --grad: linear-gradient(135deg, #b9a9ea 0%, #e6bad7 100%); --on-grad: #fff;
+    --play: #b3a5e3; --on-play: #fff; --icbg: rgba(179,165,227,.2); --tabon: rgba(255,255,255,.96);
+    --track: rgba(110,90,170,.16); --thumb: #a996e2;
+    --dockfade: rgba(248,236,231,.94); --tabs: rgba(255,255,255,.72); --sheet: #fbf6fb;
+    --shadow: 0 10px 30px rgba(130,100,190,.16); --cardshadow: 0 8px 24px rgba(140,110,200,.13);
+    --sky1: #8c80c6; --sky2: #b5a1d8; --sky3: #ebc6da; --cloud: #fff4f8; --cloud2: #dac3e4; --glow: #fff3e8;
+  }
+  html[data-theme=light] body { background: #f2e6ee; }
+  body { background: #1c1729; }
+  body::before { z-index: -2; }
+  .ico { width: 1.3em; height: 1.3em; display: inline-block; vertical-align: -.28em; fill: none; stroke: currentColor;
+         stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .ico .f { fill: currentColor; stroke: none; }
+  .ico text { font-family: -apple-system, sans-serif; font-weight: 700; }
+
+  /* Header scene behind the top of every page */
+  #hero { position: absolute; top: 0; left: 0; right: 0; height: calc(env(safe-area-inset-top) + 310px); z-index: -1;
+          overflow: hidden; pointer-events: none;
+          -webkit-mask-image: linear-gradient(#000 50%, transparent); mask-image: linear-gradient(#000 50%, transparent); }
+  #hero svg { width: 100%; height: 100%; display: block; }
+  header h1, header .sub, #clock, .page > .ptitle, .page > .psub { color: #fff; text-shadow: 0 1px 12px rgba(60,40,120,.45); }
+  h1 span { background: none; color: #ffe3ef; -webkit-background-clip: border-box; background-clip: border-box; }
+  .icbtn { background: rgba(255,255,255,.24); border-color: rgba(255,255,255,.4); color: #fff; display: grid; place-items: center; }
+  .page > .ptitle { font-size: 30px; margin-top: 26px; }
+  .page > .psub { margin-bottom: 44px; opacity: .95; }
+
+  /* Cards: white, soft, very round */
+  .snd, .book { border-radius: 26px; box-shadow: var(--cardshadow); }
+  html[data-theme=light] .snd.on, html[data-theme=light] .book.on, html[data-theme=light] .chip.sel { border-color: var(--accent); }
+  .snd .ic { width: 40px; height: 40px; border-radius: 14px; background: var(--icbg); color: var(--accent);
+             display: grid; place-items: center; font-size: 19px; flex: 0 0 auto; }
+  .snd.on .ic { background: var(--play); color: var(--on-play); }
+  .snd[data-tint=pink] .ic .ico { color: #e3a0c2; } .snd[data-tint=brown] .ic .ico { color: #c39a86; }
+  .snd.on[data-tint] .ic .ico { color: inherit; }
+  h2 { color: var(--text); font-size: 17px; }
+
+  /* Ready-made sets as picture cards */
+  .presets { gap: 12px; margin: 0 -16px; padding: 2px 16px 8px; scroll-snap-type: x mandatory; }
+  .preset { width: 212px; min-width: 0; padding: 0; background: none; border: 0; box-shadow: none;
+            -webkit-backdrop-filter: none; backdrop-filter: none; scroll-snap-align: start; }
+  .preset .cov { position: relative; height: 134px; border-radius: 24px; overflow: hidden; box-shadow: var(--cardshadow); }
+  html[data-theme=dark] .preset .cov svg, :root:not([data-theme]) .preset .cov svg { filter: brightness(.82) saturate(.9); }
+  .preset .cov svg { width: 100%; height: 100%; display: block; }
+  .preset .cov b { position: absolute; left: 14px; right: 58px; bottom: 12px; margin: 0; font-family: var(--serif);
+                   font-size: 18px; font-weight: 600; line-height: 1.25; color: #fff; text-shadow: 0 1px 8px rgba(60,40,110,.5); }
+  .preset .pbtn { position: absolute; right: 12px; bottom: 12px; width: 38px; height: 38px; border-radius: 50%;
+                  background: rgba(255,255,255,.93); color: #6e5fa8; display: grid; place-items: center;
+                  box-shadow: 0 4px 12px rgba(60,40,110,.22); font-size: 15px; }
+  .preset small { display: block; margin: 8px 4px 0; color: var(--muted); font-size: 12.5px; }
+  .preset.on .cov { box-shadow: 0 0 0 3px var(--accent), var(--cardshadow); }
+
+  /* Players */
+  .bk-ctrl button { color: var(--accent); font-size: 20px; }
+  .bk-ctrl .bk-play { background: var(--play); color: var(--on-play); font-size: 22px; box-shadow: 0 8px 20px rgba(150,120,220,.35);
+                      display: grid; place-items: center; }
+  .bk-row > span { color: var(--accent); }
+
+  /* Bottom: floating capsule over a soft fade */
+  .dock { background: linear-gradient(to top, var(--dockfade) 62%, transparent); border-top: 0;
+          -webkit-backdrop-filter: none; backdrop-filter: none; padding-top: 18px; }
+  .tabs { -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-color: rgba(255,255,255,.35); }
+  .tab { color: var(--muted); font-size: 10.5px; }
+  .tab .ti { font-size: 21px; color: var(--accent); }
+  .tab.on { background: var(--tabon); color: var(--accent); box-shadow: 0 4px 14px rgba(130,100,190,.18); }
+  .btn.main { color: var(--on-grad); }
+  .btn .ico { font-size: 15px; margin-right: 2px; }
+
+  /* while the dark screen is up, nothing else is drawn (saves battery overnight) */
+  body.dimmed main, body.dimmed .dock, body.dimmed #hero { visibility: hidden; }
+  body.dimmed .orb { animation: none; }
 </style>
 </head>
 <body data-page="sounds">
+<div id="hero" aria-hidden="true"></div>
 <main>
   <header>
     <div>
@@ -252,7 +340,7 @@
     </div>
     <div class="hd-r">
       <div id="clock"></div>
-      <button class="icbtn" id="themeBtn" aria-label="สลับธีมสว่างหรือมืด">☀️</button>
+      <button class="icbtn" id="themeBtn" aria-label="สลับธีมสว่างหรือมืด"></button>
     </div>
   </header>
 
@@ -263,14 +351,14 @@
     <div class="presets" id="presets"></div>
 
     <div id="sounds">
-      <h2>🎵 ดนตรีและคลื่นความถี่</h2>
+      <h2>ดนตรีและคลื่นความถี่</h2>
       <div class="grid" id="grid-music"></div>
-      <h2>🌿 เสียงธรรมชาติ</h2>
+      <h2>เสียงธรรมชาติ</h2>
       <div class="grid" id="grid-nature"></div>
     </div>
 
     <p class="note">
-      💡 ตั้งเวลาปิดแล้วเสียงจะค่อยๆ เบาลงในนาทีสุดท้าย ·
+      ตั้งเวลาปิดแล้วเสียงจะค่อยๆ เบาลงในนาทีสุดท้าย ·
       กด “จอมืด” เพื่อพักหน้าจอโดยไม่ต้องปิดแอป
     </p>
   </section>
@@ -289,14 +377,14 @@
         <div class="bk-sub" id="bkSub"></div>
         <input type="range" id="bkSeek" min="0" max="1000" value="0" aria-label="ตำแหน่งที่ฟัง">
         <div class="bk-ctrl">
-          <button data-bk="prev" aria-label="บทก่อนหน้า">⏮</button>
-          <button data-bk="back" aria-label="ถอยหลัง 30 วินาที">↺ 30</button>
-          <button data-bk="toggle" class="bk-play" id="bkPlay">▶︎</button>
-          <button data-bk="fwd" aria-label="ไปข้างหน้า 30 วินาที">30 ↻</button>
-          <button data-bk="next" aria-label="บทถัดไป">⏭</button>
+          <button data-bk="prev" aria-label="บทก่อนหน้า" data-ic="prev"></button>
+          <button data-bk="back" aria-label="ถอยหลัง 30 วินาที" data-ic="back"></button>
+          <button data-bk="toggle" class="bk-play" id="bkPlay" aria-label="เล่นหรือหยุด"></button>
+          <button data-bk="fwd" aria-label="ไปข้างหน้า 30 วินาที" data-ic="fwd"></button>
+          <button data-bk="next" aria-label="บทถัดไป" data-ic="next"></button>
         </div>
         <div class="bk-row">
-          <span>🔈</span>
+          <span data-ic="vol"></span>
           <input type="range" id="bkVol" min="0" max="1" step="0.01" aria-label="ความดังเสียงอ่าน">
           <button class="btn" data-bk="speed" id="bkSpeed">1.0×</button>
         </div>
@@ -360,12 +448,12 @@
         <div class="bk-title" id="chTitle"></div>
         <div class="bk-sub" id="chSub"></div>
         <div class="bk-ctrl few">
-          <button data-ch="prev" aria-label="บทก่อนหน้า">⏮</button>
-          <button data-ch="toggle" class="bk-play" id="chPlay">▶︎</button>
-          <button data-ch="next" aria-label="บทถัดไป">⏭</button>
+          <button data-ch="prev" aria-label="บทก่อนหน้า" data-ic="prev"></button>
+          <button data-ch="toggle" class="bk-play" id="chPlay" aria-label="เล่นหรือหยุด"></button>
+          <button data-ch="next" aria-label="บทถัดไป" data-ic="next"></button>
         </div>
         <div class="bk-row">
-          <span>🔈</span>
+          <span data-ic="vol"></span>
           <input type="range" id="chVol" min="0" max="1" step="0.01" aria-label="ความดังเสียงสวดมนต์">
         </div>
         <div class="opt-label">จำนวนรอบ</div>
@@ -429,21 +517,21 @@
     <p class="note">ที่มาของบทสวด: หนังสือสวดมนต์ภาษาไทยที่แจกฟรีบน dhammatalks.org (คัดลอกตามต้นฉบับ)</p>
   </section>
 
-  <p class="note" style="opacity:.6">เวอร์ชัน 16</p>
+  <p class="note" style="opacity:.6">เวอร์ชัน 17</p>
 </main>
 
 <div class="dock">
   <div class="bar-in">
-    <button class="btn main" id="playBtn">▶︎ เล่นเสียง</button>
-    <button class="btn" id="timerBtn">⏱ ตั้งเวลา</button>
-    <button class="btn" id="dimBtn">🌙 จอมืด</button>
+    <button class="btn main" id="playBtn">เล่นเสียง</button>
+    <button class="btn" id="timerBtn">ตั้งเวลา</button>
+    <button class="btn" id="dimBtn"><span data-ic="moon"></span> จอมืด</button>
   </div>
   <nav class="tabs" id="tabs">
-    <button class="tab" data-go="sounds"><span class="ti">🎵</span>เสียง</button>
-    <button class="tab" data-go="book"><span class="ti">📖</span>หนังสือ</button>
-    <button class="tab" data-go="breath"><span class="ti">🌬️</span>หายใจ</button>
-    <button class="tab" data-go="medit"><span class="ti">🧘</span>สมาธิ</button>
-    <button class="tab" data-go="chant"><span class="ti">🙏</span>สวดมนต์</button>
+    <button class="tab" data-go="sounds"><span class="ti" data-ic="t-sounds"></span>เสียง</button>
+    <button class="tab" data-go="book"><span class="ti" data-ic="t-book"></span>หนังสือ</button>
+    <button class="tab" data-go="breath"><span class="ti" data-ic="t-breath"></span>หายใจ</button>
+    <button class="tab" data-go="medit"><span class="ti" data-ic="t-medit"></span>สมาธิ</button>
+    <button class="tab" data-go="chant"><span class="ti" data-ic="t-chant"></span>สวดมนต์</button>
   </nav>
 </div>
 
@@ -1140,7 +1228,7 @@ function renderBook() {
   if (!has) { $("bkEmpty").firstChild.textContent = "ยังไม่มีไฟล์เสียง — เลือกไฟล์บทหนังสือ (.m4a / .mp3) จากแอปไฟล์ เลือกได้หลายไฟล์พร้อมกัน ไฟล์จะเก็บไว้ในเครื่องนี้เท่านั้น"; return; }
   $("book").classList.toggle("on", book.playing);
   $("bkTitle").textContent = chapterName(book.files[book.idx]);
-  $("bkPlay").textContent = book.playing ? "⏸" : "▶︎";
+  $("bkPlay").innerHTML = ic(book.playing ? "pause" : "play");
   $("bkSpeed").textContent = book.rate.toFixed(1) + "×";
   if (document.activeElement !== $("bkVol")) $("bkVol").value = book.vol;
   $("bkCount").textContent = `รายการบท (${book.files.length})`;
@@ -1300,7 +1388,7 @@ function renderChant() {
   if (!has) { $("chEmptyTxt").textContent = "ยังไม่มีไฟล์ — เลือกไฟล์เสียงสวดมนต์ (.m4a / .mp3) จากแอปไฟล์ เลือกได้หลายไฟล์ ไฟล์จะเก็บไว้ในเครื่องนี้เท่านั้น"; renderBgPick(); return; }
   $("chCard").classList.toggle("on", chant.playing);
   $("chTitle").textContent = chapterName(chant.files[chant.idx]);
-  $("chPlay").textContent = chant.playing ? "⏸" : "▶︎";
+  $("chPlay").innerHTML = ic(chant.playing ? "pause" : "play");
   if (document.activeElement !== $("chVol")) $("chVol").value = chant.vol;
   $("chRounds").innerHTML = ROUND_OPTIONS.map(r => `<button class="chip${r === chant.rounds ? " sel" : ""}" data-r="${r}">${r ? r + " รอบ" : "ไม่จำกัด"}</button>`).join("");
   $("chNext").checked = chant.next;
@@ -1544,11 +1632,11 @@ function renderBgPick() {
   if (chant.files.length) keys.push(["สวดมนต์ของฉัน (วนไปเรื่อยๆ)", chant.files.map(f => "c:" + f.id)]);
   const label = k => {
     if (k === "none") return "ไม่มี";
-    if (k === "mix") return "🎵 เสียงที่เปิดจากแท็บเสียง";
+    if (k === "mix") return "เสียงที่เปิดจากแท็บเสียง";
     const id = k.slice(2);
-    if (k[0] === "p") { const p = PRESETS.find(x => x.id === id); return p.icon + " " + p.name; }
-    if (k[0] === "s") { const s = SOUNDS.find(x => x.id === id); return s.icon + " " + s.name; }
-    return "🙏 " + chapterName(chant.files.find(f => String(f.id) === id));
+    if (k[0] === "p") { const p = PRESETS.find(x => x.id === id); return p.name; }
+    if (k[0] === "s") { const s = SOUNDS.find(x => x.id === id); return s.name; }
+    return chapterName(chant.files.find(f => String(f.id) === id));
   };
   const sig = JSON.stringify(keys) + chant.files.map(f => f.name).join("|");
   for (const box of [$("brBg"), $("mBg")]) {
@@ -1556,7 +1644,7 @@ function renderBgPick() {
       const scroll = [...box.querySelectorAll(".bg-row")].map(r => r.scrollLeft);
       box.innerHTML = keys.map(([t, ks]) => (t ? `<div class="bg-sub">${t}</div>` : "") +
         `<div class="bg-row">${ks.map(k => `<button class="chip" data-bg="${k}">${label(k)}</button>`).join("")}</div>`).join("") +
-        `<div class="bk-row"><span>🔈 ดังเบา</span><input type="range" class="bgVol" min="0.05" max="1" step="0.01" aria-label="ความดังเสียงคลอ"></div>`;
+        `<div class="bk-row"><span>${ic("vol")} ดังเบา</span><input type="range" class="bgVol" min="0.05" max="1" step="0.01" aria-label="ความดังเสียงคลอ"></div>`;
       box.querySelectorAll(".bg-row").forEach((r, i) => (r.scrollLeft = scroll[i] || 0));
     }
     box.querySelectorAll("[data-bg]").forEach(b => b.classList.toggle("sel", b.dataset.bg === cur));
@@ -1576,24 +1664,120 @@ function setupBgPick() {
   renderBgPick();
 }
 
+/* ---------------- Art: line icons, page header scenes, preset covers (all drawn here, no image files) ---------------- */
+const ICONS = {
+  play:   '<path class="f" d="M8.5 5.8v12.4c0 .8.9 1.3 1.6.9l9.8-6.2c.6-.4.6-1.4 0-1.8L10.1 4.9c-.7-.4-1.6.1-1.6.9z"/>',
+  pause:  '<rect class="f" x="6.5" y="5" width="4" height="14" rx="1.4"/><rect class="f" x="13.5" y="5" width="4" height="14" rx="1.4"/>',
+  prev:   '<path d="M6 6v12"/><path class="f" d="M18 6.6v10.8c0 .8-.9 1.2-1.5.8l-7.6-5.4a1 1 0 0 1 0-1.6l7.6-5.4c.6-.4 1.5 0 1.5.8z"/>',
+  next:   '<path d="M18 6v12"/><path class="f" d="M6 6.6v10.8c0 .8.9 1.2 1.5.8l7.6-5.4a1 1 0 0 0 0-1.6L7.5 5.8C6.9 5.4 6 5.8 6 6.6z"/>',
+  back:   '<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v3.8h3.8"/><text x="12" y="15" font-size="7" text-anchor="middle" class="f" stroke="none">30</text>',
+  fwd:    '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v3.8h-3.8"/><text x="12" y="15" font-size="7" text-anchor="middle" class="f" stroke="none">30</text>',
+  vol:    '<path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18 6.5a7.5 7.5 0 0 1 0 11"/>',
+  sun:    '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+  moon:   '<path d="M19.5 14.5A7.8 7.8 0 1 1 9.5 4.5a6.2 6.2 0 0 0 10 10z"/>',
+  clock:  '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  plus:   '<path d="M12 5v14M5 12h14"/>',
+  "t-sounds": '<path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/>',
+  "t-book":   '<path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5z"/><path d="M12 6.5v13"/>',
+  "t-breath": '<path d="M3 9h10.5a3 3 0 1 0-3-3"/><path d="M3 15h14.5a3 3 0 1 1-3 3"/><path d="M3 12h7"/>',
+  "t-medit":  '<circle cx="12" cy="5.2" r="2.2"/><path d="M12 8.5v4.5"/><path d="M5 13.5c2.2 1.2 4.6 1.2 7 0 2.4 1.2 4.8 1.2 7 0"/><path d="M6.5 20c1.3-2.4 3.3-3.5 5.5-3.5s4.2 1.1 5.5 3.5"/>',
+  "t-chant":  '<path d="M12 19.5c-4.2 0-7.2-2.1-8.3-5.2 3.4-.2 6 1.6 8.3 5.2z"/><path d="M12 19.5c4.2 0 7.2-2.1 8.3-5.2-3.4-.2-6 1.6-8.3 5.2z"/><path d="M12 19.5c-2.7-2.6-3.3-6.6 0-11.5 3.3 4.9 2.7 8.9 0 11.5z"/>',
+  rain:   '<path d="M7 14.5a4 4 0 0 1 .4-8 5 5 0 0 1 9.6 1.6 3.3 3.3 0 0 1-.4 6.4z"/><path d="M9 17.5l-1 2.5M13 17.5l-1 2.5M17 17.5l-1 2.5"/>',
+  ocean:  '<path d="M3 10c2 0 2.2-2 4.5-2S10 10 12 10s2.2-2 4.5-2S19 10 21 10"/><path d="M3 15c2 0 2.2-2 4.5-2S10 15 12 15s2.2-2 4.5-2S19 15 21 15"/>',
+  wind:   '<path d="M3 9h10.5a3 3 0 1 0-3-3"/><path d="M3 15h14.5a3 3 0 1 1-3 3"/><path d="M3 12h7"/>',
+  noise:  '<path d="M3 12l2-3 2 6 2-8 2 10 2-7 2 4 2-3 2 2 2-1"/>',
+  bowl:   '<path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M9 20.5h6"/><path d="M12 4.5v2.5M8 5.5l1 2M16 5.5l-1 2"/>',
+  note:   '<path d="M9 17.5V6l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/>',
+  chimes: '<path d="M4 4h16"/><path d="M7 4v9M11 4v12M15 4v8M19 4v10"/><circle cx="11" cy="19" r="1.3"/>',
+  cloud:  '<path d="M6.5 18a4 4 0 0 1 .4-8 5.5 5.5 0 0 1 10.6 1.6 3.3 3.3 0 0 1-.5 6.4z"/>',
+  wave:   '<path d="M2 12c2.5-6 5-6 7.5 0s5 6 7.5 0c1.4-3.4 3.2-4 5-2"/>',
+};
+const SOUND_ICON = { rain: "rain", ocean: "ocean", wind: "wind", white: "noise", pink: "noise", brown: "noise",
+  bowl: "bowl", musicbox: "note", chimes: "chimes", pad: "cloud", hz528: "wave", hz432: "wave", hz396: "wave" };
+const ic = (name, cls = "") => `<svg class="ico ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ""}</svg>`;
+function fillIcons(root = document) { root.querySelectorAll("[data-ic]").forEach(el => (el.innerHTML = ic(el.dataset.ic))); }
+
+// soft cloud made of overlapping circles
+function cloud(x, y, s, fill, op = 1) {
+  const c = [[0, 0, 26], [24, -10, 30], [52, -4, 24], [74, 4, 18], [-22, 6, 18], [30, 10, 26]];
+  return `<g opacity="${op}" fill="${fill}">${c.map(([dx, dy, r]) => `<circle cx="${x + dx * s}" cy="${y + dy * s}" r="${r * s}"/>`).join("")}</g>`;
+}
+const stars = (pts) => pts.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity=".85"/>`).join("");
+
+// Header scene for each tab. Colors come from the theme (CSS variables), so it turns into a night sky in dark mode.
+function heroSVG(page) {
+  const sky = `<defs><linearGradient id="hs" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" style="stop-color:var(--sky1)"/><stop offset=".55" style="stop-color:var(--sky2)"/><stop offset="1" style="stop-color:var(--sky3)"/></linearGradient>
+      <radialGradient id="hg"><stop offset="0" style="stop-color:var(--glow)" stop-opacity=".95"/><stop offset="1" style="stop-color:var(--glow)" stop-opacity="0"/></radialGradient>
+      <filter id="hb" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3"/></filter></defs>
+    <rect width="400" height="300" fill="url(#hs)"/>`;
+  const C1 = "var(--cloud)", C2 = "var(--cloud2)";
+  const scenes = {
+    sounds: `<circle cx="318" cy="70" r="70" fill="url(#hg)"/><circle cx="318" cy="70" r="16" style="fill:var(--glow)"/>
+      <g filter="url(#hb)">${cloud(40, 210, 1.5, C2, .8)}${cloud(250, 200, 1.7, C2, .8)}${cloud(120, 240, 1.6, C1, .95)}${cloud(330, 250, 1.4, C1, .95)}${cloud(-10, 270, 1.3, C1)}${cloud(90, 120, .7, C1, .55)}</g>`,
+    book: `<circle cx="300" cy="80" r="80" fill="url(#hg)"/>
+      <path d="M300 52a28 28 0 1 0 22 46 23 23 0 1 1-22-46z" style="fill:var(--glow)"/>
+      ${stars([[60, 60, 1.6], [120, 40, 1.2], [180, 80, 1.4], [230, 35, 1], [360, 140, 1.3], [40, 130, 1], [150, 130, 1.1]])}
+      <g filter="url(#hb)">${cloud(30, 240, 1.6, C2, .75)}${cloud(260, 235, 1.8, C1, .9)}${cloud(120, 265, 1.5, C1)}</g>`,
+    breath: `<circle cx="200" cy="120" r="110" fill="url(#hg)" opacity=".8"/>
+      <g fill="none" style="stroke:var(--cloud)" opacity=".55"><circle cx="200" cy="120" r="40"/><circle cx="200" cy="120" r="70" opacity=".7"/><circle cx="200" cy="120" r="100" opacity=".45"/></g>
+      <g filter="url(#hb)">${cloud(10, 235, 1.5, C2, .75)}${cloud(280, 230, 1.6, C2, .75)}${cloud(150, 262, 1.7, C1)}${cloud(-30, 280, 1.2, C1)}</g>`,
+    medit: `<circle cx="200" cy="150" r="95" fill="url(#hg)"/><circle cx="200" cy="150" r="30" style="fill:var(--glow)" opacity=".9"/>
+      <path d="M0 210 L70 160 L120 190 L190 140 L260 195 L320 165 L400 205 V300 H0z" style="fill:var(--cloud2)" opacity=".75"/>
+      <path d="M0 240 L90 200 L160 230 L240 195 L310 230 L400 210 V300 H0z" style="fill:var(--cloud)" opacity=".9"/>
+      ${stars([[60, 50, 1.3], [340, 60, 1.5], [280, 30, 1], [110, 90, 1]])}`,
+    chant: `<circle cx="200" cy="170" r="120" fill="url(#hg)"/>
+      ${stars([[50, 50, 1.4], [120, 80, 1], [300, 40, 1.3], [350, 100, 1.1], [240, 70, 1]])}
+      <g filter="url(#hb)">${cloud(20, 250, 1.5, C2, .7)}${cloud(300, 250, 1.5, C2, .7)}</g>
+      <g style="fill:var(--cloud)" opacity=".95" transform="translate(200 215)">
+        <path d="M0 30c-30 0-52-14-60-36 24-2 44 10 60 36z"/><path d="M0 30c30 0 52-14 60-36-24-2-44 10-60 36z"/>
+        <path d="M0 30c-20-18-24-46 0-80 24 34 20 62 0 80z"/>
+        <path d="M0 30c-12-8-36-30-36-58 16 6 30 26 36 58z" opacity=".8"/><path d="M0 30c12-8 36-30 36-58-16 6-30 26-36 58z" opacity=".8"/></g>`,
+  };
+  return `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">${sky}${scenes[page] || scenes.sounds}</svg>`;
+}
+
+// Cover art for the ready-made sets (pastel in both themes)
+function coverSVG(id) {
+  const g = (a, b) => `<defs><linearGradient id="c${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="200" height="130" fill="url(#c${id})"/>`;
+  const drops = n => Array.from({ length: n }, (_, i) => { const x = 18 + (i * 37) % 180, y = 20 + (i * 53) % 90; return `<path d="M${x} ${y}l-4 10" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".55"/>`; }).join("");
+  const art = {
+    p1: g("#9488cf", "#d9bde0") + drops(14) + cloud(70, 40, .9, "#fff", .85) + cloud(150, 30, .6, "#f3e6f4", .7),
+    p3: g("#ead0e2", "#b7a7e6") + `<g fill="none" stroke="#fff" opacity=".6"><circle cx="140" cy="62" r="24"/><circle cx="140" cy="62" r="40" opacity=".6"/><circle cx="140" cy="62" r="56" opacity=".35"/></g>
+        <path d="M108 66h64a32 32 0 0 1-64 0z" fill="#fff" opacity=".9"/><rect x="128" y="98" width="24" height="5" rx="2.5" fill="#fff" opacity=".8"/>`,
+    p4: g("#f4d6cc", "#c5b4ea") + drops(9) + `<g fill="#fff" opacity=".9"><path d="M120 92V46l40-8v44" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/><circle cx="112" cy="92" r="10"/><circle cx="152" cy="82" r="10"/></g>`,
+    p5: g("#cfe6e4", "#d8c5ef") + `<g stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".9"><path d="M90 18h90"/><path d="M100 18v52M118 18v68M136 18v44M154 18v60M172 18v50"/></g>
+        <circle cx="118" cy="96" r="5" fill="#fff" opacity=".9"/>` + cloud(30, 110, .7, "#fff", .7),
+    p7: g("#c4e2d3", "#bdb2ea") + `<g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".85">
+        <path d="M0 70c25-30 50-30 75 0s50 30 75 0 50-30 75 0"/><path d="M0 90c25-20 50-20 75 0s50 20 75 0 50-20 75 0" opacity=".6"/></g>`,
+    p2: g("#8ea4d9", "#d6bce4") + `<circle cx="150" cy="34" r="14" fill="#fff8ee" opacity=".95"/><g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8">
+        <path d="M0 86c16 0 18-10 34-10s18 10 34 10 18-10 34-10 18 10 34 10 18-10 34-10 18 10 30 10"/>
+        <path d="M0 106c16 0 18-10 34-10s18 10 34 10 18-10 34-10 18 10 34 10 18-10 34-10 18 10 30 10" opacity=".6"/></g>`,
+    p6: g("#dccfee", "#f3d7e2") + `<g fill="#fff"><rect x="0" y="40" width="200" height="16" opacity=".35"/><rect x="0" y="62" width="200" height="22" opacity=".45"/><rect x="0" y="90" width="200" height="12" opacity=".3"/></g>`,
+  };
+  return `<svg viewBox="0 0 200 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${art[id] || g("#d8cdf0", "#f0e0ec")}</svg>`;
+}
+
 /* ---------------- Theme + pages ---------------- */
-const THEME_KEY = "sleep-app-theme", PAGE_KEY = "sleep-app-page";
+const THEME_KEY = "sleep-app-theme2", PAGE_KEY = "sleep-app-page";
 function applyTheme(t) {
   if (t === "light") document.documentElement.dataset.theme = "light"; else delete document.documentElement.dataset.theme;
-  $("themeBtn").textContent = t === "light" ? "🌙" : "☀️";
-  document.querySelector('meta[name="theme-color"]').content = t === "light" ? "#ece4ff" : "#120d24";
+  $("themeBtn").innerHTML = ic(t === "light" ? "moon" : "sun");
+  document.querySelector('meta[name="theme-color"]').content = t === "light" ? "#8c80c6" : "#2f2860";
 }
 function showPage(p) {
   if (!document.querySelector(`.page[data-page="${p}"]`)) p = "sounds";
   document.querySelectorAll(".page").forEach(s => s.classList.toggle("on", s.dataset.page === p));
   document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.go === p));
   document.body.dataset.page = p;
+  $("hero").innerHTML = heroSVG(p);
   localStorage.setItem(PAGE_KEY, p);
   applyAmbLevel();
   window.scrollTo(0, 0);
 }
 function setupShell() {
-  applyTheme(localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark");
+  fillIcons();
+  applyTheme(localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light");
   $("themeBtn").onclick = () => {
     const t = document.documentElement.dataset.theme === "light" ? "dark" : "light";
     localStorage.setItem(THEME_KEY, t); applyTheme(t);
@@ -1611,7 +1795,7 @@ const $ = id => document.getElementById(id);
 
 function buildUI() {
   $("presets").innerHTML = PRESETS.map(p =>
-    `<button class="preset" data-p="${p.id}"><span class="e">${p.icon}</span><b>${p.name}</b><small>${p.desc}</small></button>`).join("");
+    `<button class="preset" data-p="${p.id}"><div class="cov">${coverSVG(p.id)}<b>${p.name}</b><span class="pbtn">${ic("play")}</span></div><small>${p.desc}</small></button>`).join("");
   $("presets").addEventListener("click", e => {
     const b = e.target.closest(".preset"); if (!b) return;
     const p = PRESETS.find(x => x.id === b.dataset.p);
@@ -1620,8 +1804,8 @@ function buildUI() {
 
   for (const group of ["music", "nature"]) {
     $("grid-" + group).innerHTML = SOUNDS.filter(s => s.group === group).map(s => `
-    <div class="snd" id="snd-${s.id}">
-      <button data-t="${s.id}"><span class="ic">${s.icon}</span><span><div class="nm">${s.name}</div><div class="st"></div></span></button>
+    <div class="snd" id="snd-${s.id}" data-tint="${s.id}">
+      <button data-t="${s.id}"><span class="ic">${ic(SOUND_ICON[s.id])}</span><span><div class="nm">${s.name}</div><div class="st"></div></span></button>
       <input type="range" min="0" max="1" step="0.01" data-v="${s.id}" aria-label="ความดัง ${s.name}">
     </div>`).join("");
   }
@@ -1638,12 +1822,12 @@ function buildUI() {
   $("playBtn").onclick = () => (state.playing ? pause() : play());
   $("timerBtn").onclick = openSheet;
   $("sheetBg").onclick = closeSheet;
-  $("dimBtn").onclick = () => { $("dim").classList.add("open"); requestWakeLock(); };
+  $("dimBtn").onclick = () => { $("dim").classList.add("open"); document.body.classList.add("dimmed"); requestWakeLock(); };
 
   let lastTap = 0;
   $("dim").addEventListener("click", () => {
     const now = Date.now();
-    if (now - lastTap < 400) { $("dim").classList.remove("open"); if (!anyPlaying()) releaseWakeLock(); }
+    if (now - lastTap < 400) { $("dim").classList.remove("open"); document.body.classList.remove("dimmed"); if (!anyPlaying()) releaseWakeLock(); }
     lastTap = now;
   });
 }
@@ -1659,22 +1843,26 @@ function render() {
     const r = el.querySelector("input");
     if (document.activeElement !== r) r.value = state.vol[s.id];
   });
-  document.querySelectorAll(".preset").forEach(b => b.classList.toggle("on", b.dataset.p === currentPreset && state.playing));
+  document.querySelectorAll(".preset").forEach(b => {
+    const on = b.dataset.p === currentPreset && state.playing;
+    if (b.classList.contains("on") !== on || !b.dataset.drawn) { b.querySelector(".pbtn").innerHTML = ic(on ? "pause" : "play"); b.dataset.drawn = 1; }
+    b.classList.toggle("on", on);
+  });
   document.querySelectorAll("#tgrid .btn").forEach(b => b.classList.toggle("sel", +b.dataset.m === state.timerMin));
   const pb = $("playBtn");
-  pb.textContent = state.playing ? "⏸ หยุดเสียง" : "▶︎ เล่นเสียง";
+  pb.innerHTML = state.playing ? ic("pause") + " หยุดเสียง" : ic("play") + " เล่นเสียง";
   pb.classList.toggle("playing", state.playing);
   renderTimerLabel();
   renderBgPick();
 }
 function renderTimerLabel() {
   const tb = $("timerBtn");
-  let label = "⏱ ตั้งเวลา", info = "";
+  let label = "ตั้งเวลา", info = "";
   if (state.timerMin) {
-    if (timerPlaying() && state.timerEnd) { label = "⏱ " + fmtLeft(state.timerEnd - Date.now()); info = "ปิดเสียงในอีก " + fmtLeft(state.timerEnd - Date.now()); }
-    else label = `⏱ ${state.timerMin} นาที`;
+    if (timerPlaying() && state.timerEnd) { label = fmtLeft(state.timerEnd - Date.now()); info = "ปิดเสียงในอีก " + fmtLeft(state.timerEnd - Date.now()); }
+    else label = `${state.timerMin} นาที`;
   }
-  tb.textContent = label;
+  if (tb.dataset.l !== label) { tb.innerHTML = ic("clock") + " " + label; tb.dataset.l = label; }
   tb.classList.toggle("active", !!state.timerMin);
   const parts = [];
   if (book.playing) parts.push("📖 " + chapterName(book.files[book.idx]));
