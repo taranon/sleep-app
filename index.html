@@ -250,7 +250,7 @@
     --grad: linear-gradient(135deg, #b7a6ec 0%, #e2b3d6 100%); --on-grad: #2b2149;
     --play: #b8a7ee; --on-play: #fff; --icbg: rgba(196,179,245,.14); --tabon: rgba(255,255,255,.14);
     --track: rgba(255,255,255,.16); --thumb: #e9e1ff;
-    --dockfade: rgba(28,23,41,.94); --tabs: rgba(255,255,255,.09); --sheet: #251e3d;
+    --dockfade: #1c1729; --tabs: rgba(255,255,255,.09); --sheet: #251e3d;
     --shadow: 0 10px 30px rgba(0,0,0,.3); --cardshadow: none;
     --sky1: #2f2860; --sky2: #5a4b8e; --sky3: #8e74a4; --cloud: #cdb7dc; --cloud2: #7f6ca9; --glow: #ffe6d2;
   }
@@ -258,10 +258,10 @@
     --bgimg: linear-gradient(180deg, #dcd0f2 0%, #e9ddf0 36%, #f2e2ec 64%, #f8ece7 100%);
     --card: rgba(255,255,255,.66); --card-on: rgba(255,255,255,.92); --line: rgba(120,95,180,.10);
     --text: #3a3152; --muted: #8f87a8; --accent: #9583d8; --warm: #d0806a;
-    --grad: linear-gradient(135deg, #b9a9ea 0%, #e6bad7 100%); --on-grad: #fff;
+    --grad: linear-gradient(135deg, #a28fe0 0%, #d99ec6 100%); --on-grad: #fff;
     --play: #b3a5e3; --on-play: #fff; --icbg: rgba(179,165,227,.2); --tabon: rgba(255,255,255,.96);
     --track: rgba(110,90,170,.16); --thumb: #a996e2;
-    --dockfade: rgba(248,236,231,.94); --tabs: rgba(255,255,255,.72); --sheet: #fbf6fb;
+    --dockfade: #f8ece7; --tabs: rgba(255,255,255,.72); --sheet: #fbf6fb;
     --shadow: 0 10px 30px rgba(130,100,190,.16); --cardshadow: 0 8px 24px rgba(140,110,200,.13);
     --sky1: #8c80c6; --sky2: #b5a1d8; --sky3: #ebc6da; --cloud: #fff4f8; --cloud2: #dac3e4; --glow: #fff3e8;
   }
@@ -295,7 +295,7 @@
   h2 { color: var(--text); font-size: 17px; }
 
   /* Ready-made sets as picture cards */
-  .presets { gap: 12px; margin: 0 -16px; padding: 2px 16px 8px; scroll-snap-type: x mandatory; }
+  .presets { gap: 12px; margin: 0 -16px; padding: 2px 16px 8px; scroll-snap-type: x mandatory; scroll-padding: 0 16px; }
   .preset { width: 212px; min-width: 0; padding: 0; background: none; border: 0; box-shadow: none;
             -webkit-backdrop-filter: none; backdrop-filter: none; scroll-snap-align: start; }
   .preset .cov { position: relative; height: 134px; border-radius: 24px; overflow: hidden; box-shadow: var(--cardshadow); }
@@ -305,7 +305,7 @@
                    font-size: 18px; font-weight: 600; line-height: 1.25; color: #fff; text-shadow: 0 1px 8px rgba(60,40,110,.5); }
   .preset .pbtn { position: absolute; right: 12px; bottom: 12px; width: 38px; height: 38px; border-radius: 50%;
                   background: rgba(255,255,255,.93); color: #6e5fa8; display: grid; place-items: center;
-                  box-shadow: 0 4px 12px rgba(60,40,110,.22); font-size: 15px; }
+                  box-shadow: 0 4px 12px rgba(60,40,110,.22); font-size: 12px; }
   .preset small { display: block; margin: 8px 4px 0; color: var(--muted); font-size: 12.5px; }
   .preset.on .cov { box-shadow: 0 0 0 3px var(--accent), var(--cardshadow); }
 
@@ -316,7 +316,7 @@
   .bk-row > span { color: var(--accent); }
 
   /* Bottom: floating capsule over a soft fade */
-  .dock { background: linear-gradient(to top, var(--dockfade) 62%, transparent); border-top: 0;
+  .dock { background: linear-gradient(to top, var(--dockfade) 82%, transparent); border-top: 0;
           -webkit-backdrop-filter: none; backdrop-filter: none; padding-top: 18px; }
   .tabs { -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-color: rgba(255,255,255,.35); }
   .tab { color: var(--muted); font-size: 10.5px; }
@@ -1722,14 +1722,14 @@ function heroSVG(page) {
     breath: `<circle cx="200" cy="120" r="110" fill="url(#hg)" opacity=".8"/>
       <g fill="none" style="stroke:var(--cloud)" opacity=".55"><circle cx="200" cy="120" r="40"/><circle cx="200" cy="120" r="70" opacity=".7"/><circle cx="200" cy="120" r="100" opacity=".45"/></g>
       <g filter="url(#hb)">${cloud(10, 235, 1.5, C2, .75)}${cloud(280, 230, 1.6, C2, .75)}${cloud(150, 262, 1.7, C1)}${cloud(-30, 280, 1.2, C1)}</g>`,
-    medit: `<circle cx="200" cy="150" r="95" fill="url(#hg)"/><circle cx="200" cy="150" r="30" style="fill:var(--glow)" opacity=".9"/>
-      <path d="M0 210 L70 160 L120 190 L190 140 L260 195 L320 165 L400 205 V300 H0z" style="fill:var(--cloud2)" opacity=".75"/>
-      <path d="M0 240 L90 200 L160 230 L240 195 L310 230 L400 210 V300 H0z" style="fill:var(--cloud)" opacity=".9"/>
+    medit: `<circle cx="300" cy="150" r="95" fill="url(#hg)"/><circle cx="300" cy="170" r="30" style="fill:var(--glow)" opacity=".9"/>
+      <path d="M0 245 L70 200 L120 228 L190 182 L260 232 L320 205 L400 240 V300 H0z" style="fill:var(--cloud2)" opacity=".75"/>
+      <path d="M0 270 L90 236 L160 262 L240 230 L310 262 L400 245 V300 H0z" style="fill:var(--cloud)" opacity=".9"/>
       ${stars([[60, 50, 1.3], [340, 60, 1.5], [280, 30, 1], [110, 90, 1]])}`,
-    chant: `<circle cx="200" cy="170" r="120" fill="url(#hg)"/>
+    chant: `<circle cx="320" cy="120" r="110" fill="url(#hg)"/>
       ${stars([[50, 50, 1.4], [120, 80, 1], [300, 40, 1.3], [350, 100, 1.1], [240, 70, 1]])}
       <g filter="url(#hb)">${cloud(20, 250, 1.5, C2, .7)}${cloud(300, 250, 1.5, C2, .7)}</g>
-      <g style="fill:var(--cloud)" opacity=".95" transform="translate(200 215)">
+      <g style="fill:var(--cloud)" opacity=".95" transform="translate(322 150) scale(.85)">
         <path d="M0 30c-30 0-52-14-60-36 24-2 44 10 60 36z"/><path d="M0 30c30 0 52-14 60-36-24-2-44 10-60 36z"/>
         <path d="M0 30c-20-18-24-46 0-80 24 34 20 62 0 80z"/>
         <path d="M0 30c-12-8-36-30-36-58 16 6 30 26 36 58z" opacity=".8"/><path d="M0 30c12-8 36-30 36-58-16 6-30 26-36 58z" opacity=".8"/></g>`,
